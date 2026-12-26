@@ -19,7 +19,8 @@ class Windows extends EventEmitter {
     fs.mkdirSync(this.icones, { recursive: true });
   }
   iniciar() {
-    const p = (this.ps = spawn(PS, [...ARGS, path.join(__dirname, 'win', 'ajudante.ps1'), '-Dono', String(process.pid)], { windowsHide: true }));
+    // detached: sem isso o Windows mata o ajudante junto com a Orla, antes de ele devolver a barra.
+    const p = (this.ps = spawn(PS, [...ARGS, path.join(__dirname, 'win', 'ajudante.ps1'), '-Dono', String(process.pid)], { windowsHide: true, detached: true }));
     let resto = '', erro = '';
     p.stdout.setEncoding('utf8');
     p.stdout.on('data', (d) => { const l = (resto + d).split(/\r?\n/); resto = l.pop(); l.filter(Boolean).forEach((x) => this.linha(x)); });

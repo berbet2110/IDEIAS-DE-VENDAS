@@ -111,9 +111,16 @@ public static class Ajudante {
     escondida = false; foreach (IntPtr h in Barras()) ShowWindow(h, 5);
     MudarArea(areaOriginal);
   }
+  // Se um ajudante anterior morreu sem devolver a barra, calcula a area original pela altura dela.
+  static RECT LerOriginal(IntPtr barra, bool sumida) {
+    RECT a = new RECT(), r; SystemParametersInfo(0x30, 0, ref a, 0);
+    if (sumida && GetWindowRect(barra, out r)) { int alt = GetSystemMetrics(1); a.l = 0; a.t = 0; a.r = GetSystemMetrics(0); a.b = r.t > alt / 2 && r.b >= alt ? r.t : alt; }
+    return a;
+  }
   static void Barra(bool visivel) {
-    if (!visivel) { if (!escondida) { SystemParametersInfo(0x30, 0, ref areaOriginal, 0); escondida = true; } ManterBarra(); }
-    else Devolver();
+    List<IntPtr> bs = Barras(); bool sumida = bs.Count > 0 && !IsWindowVisible(bs[0]);
+    if (!escondida && bs.Count > 0 && (!visivel || sumida)) { areaOriginal = LerOriginal(bs[0], sumida); escondida = true; }
+    if (visivel) Devolver(); else ManterBarra();
     List<IntPtr> b = Barras(); Dizer("barra\t" + (b.Count > 0 && IsWindowVisible(b[0]) ? "1" : "0"));
   }
 
