@@ -2,7 +2,11 @@ plugins { id 'com.android.application' }
 android {
   namespace 'app.palma.deck'
   compileSdk 35
-  defaultConfig { applicationId 'app.palma.deck'; minSdk 24; targetSdk 35; versionCode 1; versionName '0.1.0' }
+  defaultConfig { applicationId 'app.palma.deck'; minSdk 24; targetSdk 35; versionCode 2; versionName '0.1.1' }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'com.journeyapps:zxing-android-embedded:4.3.0' }
+dependencies {
+  implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+  // O leitor de QR usa androidx.core e androidx.fragment, mas não os declara: sem isto o app fecha ao abrir a câmera.
+  implementation 'androidx.fragment:fragment:1.8.5'
+}

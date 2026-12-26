@@ -26,7 +26,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_7, disable-animations: true, script: bash test/no-android.sh }
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene
+          pre-emulator-launch-script: node test/cena-qr.js "$ANDROID_HOME/emulator/resources"
+          script: bash test/no-android.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: fotos-android, path: fotos/, if-no-files-found: warn }

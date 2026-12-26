@@ -88,7 +88,12 @@ public class Principal extends Activity {
   @Override protected void onActivityResult(int pedido, int resposta, Intent dados) {
     super.onActivityResult(pedido, resposta, dados);
     IntentResult r = IntentIntegrator.parseActivityResult(pedido, resposta, dados);
-    if (r == null || r.getContents() == null) return;
+    if (r == null) return;
+    if (r.getContents() == null) {
+      if (dados != null && dados.getBooleanExtra("MISSING_CAMERA_PERMISSION", false))
+        Toast.makeText(this, "Para ler o QR code, permita a câmera para o Palma nas configurações do celular.", Toast.LENGTH_LONG).show();
+      return;
+    }
     if (!ENDERECO.matcher(r.getContents()).matches()) { Toast.makeText(this, "Esse QR code não é do Palma.", Toast.LENGTH_LONG).show(); return; }
     getSharedPreferences("palma", MODE_PRIVATE).edit().putString("endereco", r.getContents()).apply();
     abrir();
