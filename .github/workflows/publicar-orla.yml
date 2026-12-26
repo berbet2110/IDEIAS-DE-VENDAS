@@ -1,0 +1,34 @@
+name: Publicar Orla
+# Publica em Releases o instalador de uma execução já testada do fluxo Orla.
+on:
+  workflow_dispatch:
+    inputs:
+      versao: { description: "Versão, ex.: v0.1.0", required: true }
+      execucao: { description: "Número da execução da Orla", required: true }
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSAO: ${{ inputs.versao }}
+      EXECUCAO: ${{ inputs.execucao }}
+    steps:
+      - run: |
+          set -e
+          a=$(gh run view "$EXECUCAO" --json headSha,conclusion,workflowName -q '.headSha+" "+.conclusion+" "+.workflowName')
+          [ "${a#* }" = "success Orla" ] || { echo "A execução precisa ser da Orla e ter passado: $a"; exit 1; }
+          gh run download "$EXECUCAO" -n Orla-Windows -D arquivos
+          cat > notas.md <<'N'
+          Versão de teste da Orla: dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável, para Windows 10 e 11.
+
+          Baixe o `Orla-Instalador.exe`. O Windows pode avisar que o app não é reconhecido, porque ele ainda não tem assinatura digital.
+
+          A barra original só fica escondida enquanto a Orla está aberta. Antes de desinstalar, volte o papel de parede e o tema nos ajustes e feche a Orla.
+          N
+          # latest=false: os links "releases/latest" do README são do Palma.
+          gh release create "orla-$VERSAO" arquivos/* --target "${a%% *}" --title "Orla $VERSAO" --notes-file notas.md --latest=false

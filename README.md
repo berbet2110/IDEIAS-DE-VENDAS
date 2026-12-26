@@ -12,7 +12,11 @@ O deck do seu PC na palma da mão. Você escolhe os apps no computador e eles vi
 
 Prefere não instalar no PC? Use a [versão portátil](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/latest/download/Palma-Portatil.exe).
 
-## Usar
+## Orla: personalização do Windows
+
+Dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável. Baixe o [Orla-Instalador.exe](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/download/orla-v0.1.0/Orla-Instalador.exe) ou veja a [pasta do projeto](orla).
+
+## Usar o Palma
 
 1. No PC, abra o `Palma-Instalador.exe`.
 2. Clique em **Conectar celular** e aponte a câmera para o QR code. Os dois precisam estar no mesmo Wi-Fi.
