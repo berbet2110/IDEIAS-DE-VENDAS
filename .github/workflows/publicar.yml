@@ -1,0 +1,40 @@
+name: Publicar
+# Publica em Releases os arquivos de execuções já testadas dos fluxos Windows e Android.
+on:
+  workflow_dispatch:
+    inputs:
+      versao: { description: "Versão, ex.: v0.1.0", required: true }
+      windows: { description: "Número da execução do Windows", required: true }
+      android: { description: "Número da execução do Android", required: true }
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSAO: ${{ inputs.versao }}
+      WIN: ${{ inputs.windows }}
+      AND: ${{ inputs.android }}
+    steps:
+      - run: |
+          set -e
+          a=$(gh run view "$WIN" --json headSha,conclusion -q '.headSha+" "+.conclusion')
+          b=$(gh run view "$AND" --json headSha,conclusion -q '.headSha+" "+.conclusion')
+          [ "$a" = "$b" ] && [ "${a#* }" = success ] || { echo "As execuções precisam ter passado e ser do mesmo código: $a / $b"; exit 1; }
+          gh run download "$WIN" -n Palma-Windows -D arquivos
+          gh run download "$AND" -n Palma-Android -D arquivos
+          ls -l arquivos
+          cat > notas.md <<'N'
+          Versão de teste do Palma, o deck do seu PC no celular.
+
+          - **PC (Windows):** baixe o `Palma-Instalador.exe`. O `Palma-Portatil.exe` abre sem instalar.
+          - **Android:** baixe o `Palma.apk`.
+          - **iPhone:** não precisa baixar. Leia o QR code do PC com a câmera.
+
+          O Windows pode avisar que o app não é reconhecido, porque ele ainda não tem assinatura digital.
+          N
+          gh release create "$VERSAO" arquivos/* --target "${a% *}" --title "Palma $VERSAO" --notes-file notas.md

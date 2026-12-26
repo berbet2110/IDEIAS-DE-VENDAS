@@ -6,11 +6,11 @@ O deck do seu PC na palma da mão. Você escolhe os apps no computador e eles vi
 
 | Aparelho | Link |
 |---|---|
-| **PC (Windows)** | [Baixar o Palma para Windows](https://github.com/berbet2110/IDEIAS-DE-VENDAS/actions/runs/52000657461/artifacts/17933066287) |
-| **Android** | [Baixar o Palma para Android](https://github.com/berbet2110/IDEIAS-DE-VENDAS/actions/runs/52000657463/artifacts/17932302878) |
+| **PC (Windows)** | [Palma-Instalador.exe](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/latest/download/Palma-Instalador.exe) |
+| **Android** | [Palma.apk](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/latest/download/Palma.apk) |
 | **iPhone** | Não precisa baixar: leia o QR code do PC com a câmera e abra no Safari |
 
-Entre na sua conta do GitHub antes de clicar. Os arquivos vêm em `.zip`: extraia antes de abrir.
+Prefere não instalar no PC? Use a [versão portátil](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/latest/download/Palma-Portatil.exe).
 
 ## Usar
 
