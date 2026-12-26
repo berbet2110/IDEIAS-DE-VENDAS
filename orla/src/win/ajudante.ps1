@@ -87,17 +87,33 @@ public static class Ajudante {
     return l;
   }
   static bool Igual(RECT a, RECT b) { return a.l == b.l && a.t == b.t && a.r == b.r && a.b == b.b; }
+  // Sem avisar os programas: com o aviso, o Explorer recalcula a area e desfaz a mudanca.
+  static void MudarArea(RECT quer) {
+    RECT tem = new RECT(); SystemParametersInfo(0x30, 0, ref tem, 0);
+    if (Igual(quer, tem)) return;
+    SystemParametersInfo(0x2F, 0, ref quer, 0);
+    // Janelas ja maximizadas acompanham a nova altura.
+    int dif = quer.b - tem.b, larg = GetSystemMetrics(0), alt = GetSystemMetrics(1);
+    if (dif != 0) EnumWindows(delegate(IntPtr h, IntPtr p) {
+      uint pid; RECT r;
+      if (IsZoomed(h) && EhDeApp(h, out pid) && GetWindowRect(h, out r) && r.l < larg && r.r > 0 && Math.Abs(r.b - tem.b) < 24) SetWindowPos(h, IntPtr.Zero, r.l, r.t, r.r - r.l, r.b - r.t + dif, 0x4014);
+      return true;
+    }, IntPtr.Zero);
+  }
   static void ManterBarra() {
     if (!escondida) return;
     foreach (IntPtr h in Barras()) if (IsWindowVisible(h)) ShowWindow(h, 0);
-    RECT quer = new RECT(), tem = new RECT();
-    quer.r = GetSystemMetrics(0); quer.b = GetSystemMetrics(1) - reserva;
-    SystemParametersInfo(0x30, 0, ref tem, 0);
-    if (!Igual(quer, tem)) SystemParametersInfo(0x2F, 0, ref quer, 2);
+    RECT quer = new RECT(); quer.r = GetSystemMetrics(0); quer.b = GetSystemMetrics(1) - reserva;
+    MudarArea(quer);
+  }
+  static void Devolver() {
+    if (!escondida) return;
+    escondida = false; foreach (IntPtr h in Barras()) ShowWindow(h, 5);
+    MudarArea(areaOriginal);
   }
   static void Barra(bool visivel) {
     if (!visivel) { if (!escondida) { SystemParametersInfo(0x30, 0, ref areaOriginal, 0); escondida = true; } ManterBarra(); }
-    else if (escondida) { escondida = false; foreach (IntPtr h in Barras()) ShowWindow(h, 5); SystemParametersInfo(0x2F, 0, ref areaOriginal, 2); }
+    else Devolver();
     List<IntPtr> b = Barras(); Dizer("barra\t" + (b.Count > 0 && IsWindowVisible(b[0]) ? "1" : "0"));
   }
 
@@ -226,7 +242,7 @@ public static class Ajudante {
         s = Volume(); if (s != null && s != vAntes) { vAntes = s; Dizer(s); }
       }
     } catch (IOException) { }
-    finally { Mesa(false); if (escondida) { escondida = false; foreach (IntPtr b in Barras()) ShowWindow(b, 5); SystemParametersInfo(0x2F, 0, ref areaOriginal, 2); } }
+    finally { Mesa(false); Devolver(); }
   }
 }
 '@

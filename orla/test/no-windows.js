@@ -18,7 +18,7 @@ const olhar = () => JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-E
   ver('sabe o programa de cada app', apps.filter((a) => /\.exe$/i.test(a.exe)).length > 5);
   for (let i = 0; i < 20 && papel === undefined; i++) await dormir(500);
   ver('lê o papel de parede', papel !== undefined, papel);
-  w.barra(false, 86); await dormir(1500);
+  w.barra(false, 86); await dormir(4000);
   const d = olhar(); ver('esconde a barra e reserva o espaço da dock', !d.visivel && d.area !== antes.area, d);
   const abrir = async (re) => { const a = apps.find((x) => re.test(x.id + x.nome)); if (!a) return ver('achar ' + re, false); await w.abrir(a.id); for (let i = 0; i < 20; i++) { await dormir(500); const j = janelas.find((x) => L.acharApp(x, apps)?.id === a.id); if (j) return j; } ver('ligar a janela ao app ' + a.nome, false, janelas); };
   const a = await abrir(/charmap|character map/i), b = await abrir(/dfrgui|defragment|cleanmgr|msinfo|system information/i);
