@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/base">
+  <WebView android:id="@+id/deck" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
+  <LinearLayout android:id="@+id/inicio" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="32dp">
+    <ImageView android:layout_width="150dp" android:layout_height="150dp" android:src="@drawable/frente" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/titulo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/tinta" android:textSize="26sp" android:textStyle="bold" />
+    <TextView android:id="@+id/texto" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="320dp" android:layout_marginTop="10dp" android:layout_marginBottom="28dp" android:gravity="center" android:lineSpacingMultiplier="1.2" android:textColor="@color/fraca" android:textSize="16sp" />
+    <Button android:id="@+id/ler" style="@android:style/Widget.Material.Button.Borderless" android:layout_width="260dp" android:layout_height="56dp" android:background="@drawable/botao" android:text="Ler QR code" android:textAllCaps="false" android:textColor="@color/base" android:textSize="17sp" />
+    <Button android:id="@+id/tentar" style="@android:style/Widget.Material.Button.Borderless" android:layout_width="260dp" android:layout_height="56dp" android:layout_marginTop="6dp" android:text="Tentar de novo" android:textAllCaps="false" android:textColor="@color/tinta" android:textSize="16sp" />
+  </LinearLayout>
+</FrameLayout>

@@ -14,6 +14,7 @@
   #moldura { height: 100dvh; }
   #aviso { position: fixed; inset: 0; display: grid; place-content: center; gap: 10px; padding: 32px; text-align: center; background: #12181bee; color: #f4f6f6; font: 500 17px/1.45 Onest, system-ui; }
   #aviso[hidden] { display: none; }
+  #aviso button { justify-self: center; margin-top: 14px; padding: 15px 28px; border-radius: 28px; background: #f4f6f6; color: #12181b; font-weight: 600; }
   #aviso b { font-size: 24px; letter-spacing: -.02em; }
 </style>
 <div id="moldura" class="moldura"></div>
@@ -22,16 +23,20 @@
   import { desenhar, atualizarVivo, conectar, icone, el } from '/shared/deck.js';
   const moldura = document.getElementById('moldura'), aviso = document.getElementById('aviso');
   let estado, relogio;
-  const avisar = (titulo, texto) => { aviso.hidden = !titulo; if (titulo) aviso.replaceChildren(el('b', {}, titulo), texto || ''); };
-  const telaCheia = document.documentElement.requestFullscreen && !matchMedia('(display-mode: standalone)').matches;
+  const avisar = (titulo, texto) => { aviso.hidden = !titulo; if (titulo) aviso.replaceChildren(...[el('b', {}, titulo), texto, app && texto && el('button', { onclick: () => app.lerQr() }, 'Ler QR code')].filter(Boolean)); };
+  // Descobre a cor final em RGB para o app pintar a área em volta da câmera.
+  const rgb = (cor) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = cor; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; };
+  const pintarBorda = () => { const cor = getComputedStyle(moldura.querySelector('.deck')).backgroundColor; document.querySelector('meta[name=theme-color]').content = document.body.style.background = cor; if (app) { const [r, g, b] = rgb(cor); app.cor(r, g, b); } };
+  const app = window.PalmaApp; // existe só dentro do aplicativo Android
+  const telaCheia = !app && document.documentElement.requestFullscreen && !matchMedia('(display-mode: standalone)').matches;
   const pintar = () => {
-    const { deck } = desenhar(moldura, { ...estado, atual: estado.ativo }, {
+    desenhar(moldura, { ...estado, atual: estado.ativo }, {
       onTecla: (b) => { navigator.vibrate?.(12); enviar({ t: 'apertar', id: b.id }); },
       onVolume: (v) => enviar({ t: 'volume', v }),
       onPerfil: (id) => { navigator.vibrate?.(8); enviar({ t: 'perfil', id }); },
       extra: telaCheia && el('button', { class: 'tela', 'aria-label': 'Tela cheia', onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, icone('ui:tela')),
     });
-    document.querySelector('meta[name=theme-color]').content = document.body.style.background = getComputedStyle(deck).backgroundColor;
+    pintarBorda(); setTimeout(pintarBorda, 500); // de novo quando a transição de cor termina
   };
   const enviar = conectar((m) => {
     if (m.t === 'estado') { estado = m; pintar(); }

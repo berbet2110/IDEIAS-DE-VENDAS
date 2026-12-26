@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="base">#12181B</color><color name="tinta">#EEF2F2</color><color name="fraca">#95A3A8</color>
+  <style name="Palma" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/base</item>
+    <item name="android:statusBarColor">@color/base</item>
+    <item name="android:navigationBarColor">@color/base</item>
+  </style>
+</resources>
