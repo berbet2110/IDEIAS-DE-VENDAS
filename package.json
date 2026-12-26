@@ -1,0 +1,49 @@
+{
+  "name": "palma",
+  "productName": "Palma",
+  "version": "0.1.0",
+  "description": "O deck do seu PC na palma da mão",
+  "author": "Palma",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "node src/demo.js",
+    "test": "node --test test/*.test.js",
+    "assets": "node scripts/gerar-icones.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "app.palma.deck",
+    "asar": false,
+    "files": [
+      "src/**",
+      "public/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "artifactName": "Palma-Instalador.${ext}"
+    },
+    "portable": {
+      "artifactName": "Palma-Portatil.${ext}"
+    }
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/onest": "^6.0.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "simple-icons": "^16.41.0"
+  }
+}

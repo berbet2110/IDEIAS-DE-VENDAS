@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12181b">
+<title>Palma</title>
+<link rel="icon" href="/icone.png"><link rel="apple-touch-icon" href="/icone.png">
+<link rel="stylesheet" href="/shared/deck.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #12181b; overflow: hidden; overscroll-behavior: none; }
+  #moldura { height: 100dvh; }
+  #aviso { position: fixed; inset: 0; display: grid; place-content: center; gap: 10px; padding: 32px; text-align: center; background: #12181bee; color: #f4f6f6; font: 500 17px/1.45 Onest, system-ui; }
+  #aviso[hidden] { display: none; }
+  #aviso b { font-size: 24px; letter-spacing: -.02em; }
+</style>
+<div id="moldura" class="moldura"></div>
+<div id="aviso" role="status"><b>Conectando ao PC</b></div>
+<script type="module">
+  import { desenhar, atualizarVivo, conectar, icone, el } from '/shared/deck.js';
+  const moldura = document.getElementById('moldura'), aviso = document.getElementById('aviso');
+  let estado, relogio;
+  const avisar = (titulo, texto) => { aviso.hidden = !titulo; if (titulo) aviso.replaceChildren(el('b', {}, titulo), texto || ''); };
+  const telaCheia = document.documentElement.requestFullscreen && !matchMedia('(display-mode: standalone)').matches;
+  const pintar = () => {
+    const { deck } = desenhar(moldura, { ...estado, atual: estado.ativo }, {
+      onTecla: (b) => { navigator.vibrate?.(12); enviar({ t: 'apertar', id: b.id }); },
+      onVolume: (v) => enviar({ t: 'volume', v }),
+      onPerfil: (id) => { navigator.vibrate?.(8); enviar({ t: 'perfil', id }); },
+      extra: telaCheia && el('button', { class: 'tela', 'aria-label': 'Tela cheia', onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, icone('ui:tela')),
+    });
+    document.querySelector('meta[name=theme-color]').content = document.body.style.background = getComputedStyle(deck).backgroundColor;
+  };
+  const enviar = conectar((m) => {
+    if (m.t === 'estado') { estado = m; pintar(); }
+    if (m.t === 'vivo' && estado) { estado.vivo = m.vivo; atualizarVivo(moldura, m.vivo); }
+    if (m.t === 'feito') { const t = moldura.querySelector(`[data-id="${CSS.escape(m.id)}"]`); if (t) { t.classList.remove('feito'); void t.offsetWidth; t.classList.add('feito'); } }
+  }, (s) => {
+    clearTimeout(relogio);
+    if (s === 'ligado') avisar();
+    if (s === 'recusado') avisar('Leia o QR code de novo', 'Este endereço não vale mais. Abra o Palma no computador e aponte a câmera.');
+    if (s === 'caiu') relogio = setTimeout(() => avisar('Procurando o PC', 'Confira se o Palma está aberto e se os dois estão no mesmo Wi-Fi.'), 900);
+  });
+</script>
+</html>

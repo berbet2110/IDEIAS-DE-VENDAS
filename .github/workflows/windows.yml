@@ -1,0 +1,35 @@
+name: Windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: node test/no-windows.js
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - name: Abrir o app e fotografar
+        shell: powershell
+        run: |
+          $p = Start-Process dist/win-unpacked/Palma.exe -PassThru
+          Start-Sleep 35
+          if ($p.HasExited) { throw 'O Palma fechou sozinho' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object Drawing.Bitmap $r.Width, $r.Height
+          [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $b.Save("$pwd/dist/foto.png")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: foto, path: dist/foto.png, if-no-files-found: warn }
+      - uses: actions/upload-artifact@v4
+        with: { name: Palma-Windows, path: dist/Palma-*.exe }
