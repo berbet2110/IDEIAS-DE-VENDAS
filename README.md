@@ -2,11 +2,21 @@
 
 O deck do seu PC na palma da mão. Você escolhe os apps no computador e eles viram botões no celular. O deck muda sozinho conforme o jogo ou programa aberto.
 
+## Baixar
+
+| Aparelho | Link |
+|---|---|
+| **PC (Windows)** | [Baixar o Palma para Windows](https://github.com/berbet2110/IDEIAS-DE-VENDAS/actions/runs/52000657461/artifacts/17933066287) |
+| **Android** | [Baixar o Palma para Android](https://github.com/berbet2110/IDEIAS-DE-VENDAS/actions/runs/52000657463/artifacts/17932302878) |
+| **iPhone** | Não precisa baixar: leia o QR code do PC com a câmera e abra no Safari |
+
+Entre na sua conta do GitHub antes de clicar. Os arquivos vêm em `.zip`: extraia antes de abrir.
+
 ## Usar
 
-1. Baixe o `Palma-Windows` em **Actions → Windows → última execução → Artifacts** e abra o `Palma-Instalador.exe`.
+1. No PC, abra o `Palma-Instalador.exe`.
 2. Clique em **Conectar celular** e aponte a câmera para o QR code. Os dois precisam estar no mesmo Wi-Fi.
-   No Android, você também pode instalar o `Palma.apk` (**Actions → Android → Artifacts → Palma-Android**): ele abre em tela cheia e não deixa a tela apagar.
+   No Android, você também pode instalar o `Palma.apk`: ele abre em tela cheia e não deixa a tela apagar.
 3. Clique nos apps da lista para colocar no celular. Arraste para trocar de lugar.
 
 ## Desenvolver
