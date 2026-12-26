@@ -1,0 +1,90 @@
+// Ponte com o Windows, por um PowerShell que fica aberto. Quando ele fecha, a barra original volta.
+const { spawn, execFile } = require('child_process');
+const { EventEmitter } = require('events');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const SYS = process.env.SystemRoot || 'C:\\Windows';
+const PS = path.join(SYS, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+const ARGS = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File'];
+const IGNORAR = /uninstall|desinstalar|readme|leia-me|release notes|\b(help|ajuda|manual|website|documentation)\b/i;
+const txt = (b) => Buffer.from(b || '', 'base64').toString('utf8');
+
+class Windows extends EventEmitter {
+  constructor(pasta) {
+    super();
+    this.pasta = pasta; this.icones = path.join(pasta, 'icones'); this.quedas = 0; this.ultimaBarra = null;
+    fs.mkdirSync(this.icones, { recursive: true });
+  }
+  iniciar() {
+    const p = (this.ps = spawn(PS, [...ARGS, path.join(__dirname, 'win', 'ajudante.ps1'), '-Dono', String(process.pid)], { windowsHide: true }));
+    let resto = '', erro = '';
+    p.stdout.setEncoding('utf8');
+    p.stdout.on('data', (d) => { const l = (resto + d).split(/\r?\n/); resto = l.pop(); l.filter(Boolean).forEach((x) => this.linha(x)); });
+    p.stderr.on('data', (d) => (erro = (erro + d).slice(-600)));
+    p.stdin.on('error', () => {});
+    p.on('error', (e) => (erro = e.message));
+    p.on('close', () => {
+      if (this.parado) return;
+      if (this.quedas++ < 3) setTimeout(() => !this.parado && this.iniciar(), 1500);
+      else this.emit('falha', 'A ligação com o Windows parou. Feche e abra a Orla. ' + erro);
+    });
+    if (this.ultimaBarra) this.mandar(this.ultimaBarra);
+    if (this.ultimaMesa) this.mandar(this.ultimaMesa);
+    this.mandar('qualpapel');
+  }
+  linha(l) {
+    const [tipo, ...v] = l.split('\t');
+    if (tipo === 'volume') this.emit('volume', { volume: Number(v[0]), mudo: v[1] === '1' });
+    if (tipo === 'foco') { const [h, x, y, r, b, max, mesa] = v.map(Number); this.emit('foco', { h, ret: { x, y, width: r - x, height: b - y }, maximizada: !!max, mesa: !!mesa }); }
+    if (tipo === 'janelas') this.emit('janelas', v.filter(Boolean).map((j) => { const [h, exe, aumid, titulo] = j.split('|'); return { h: Number(h), exe: txt(exe), aumid: txt(aumid), titulo: txt(titulo) }; }));
+    if (tipo === 'papel') this.emit('papel', txt(v[0]));
+    if (tipo === 'barra') this.emit('barra', v[0] === '1');
+  }
+  mandar(l) { if (this.ps?.stdin.writable) this.ps.stdin.write(l + '\n'); }
+  // reserva: altura em pixels que janelas maximizadas devem respeitar.
+  barra(visivel, reserva = 0) { this.ultimaBarra = visivel ? 'barra mostrar' : 'barra esconder ' + Math.round(reserva); this.mandar(this.ultimaBarra); }
+  mesa(limpa) { this.ultimaMesa = limpa ? 'mesa limpa' : 'mesa normal'; this.mandar(this.ultimaMesa); }
+  papel(arquivo) { this.mandar('papel ' + Buffer.from(arquivo).toString('base64')); }
+  tema(t) { this.mandar('tema ' + t); }
+  fundo(h) { this.mandar('fundo ' + h); }
+  // Cópia que o Windows guarda do papel atual, já com apresentação de slides e temas aplicados.
+  arquivoPapel(nome) { const t = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Themes', 'TranscodedWallpaper'); return fs.existsSync(t) ? t : nome; }
+  temaAtual() {
+    return new Promise((ok) => execFile(path.join(SYS, 'System32', 'reg.exe'), ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize', '/v', 'AppsUseLightTheme'], { windowsHide: true }, (e, o) => ok(!e && /0x0\s*$/.test(o.trim()) ? 'escuro' : 'claro')));
+  }
+  focar(h) { this.mandar('focar ' + h); }
+  minimizar(h) { this.mandar('minimizar ' + h); }
+  fechar(h) { this.mandar('fechar ' + h); }
+  volume(v) { this.mandar('volume ' + v.toFixed(3)); }
+  mudo() { this.mandar('mudo'); }
+  painel(qual) { this.mandar(qual === 'avisos' ? 'avisos' : 'rapidos'); }
+  rodar(exe, args) {
+    return new Promise((ok, falha) => { const p = spawn(path.join(SYS, exe), args, { detached: true, stdio: 'ignore', windowsHide: true }); p.on('error', falha); p.on('spawn', () => { p.unref(); ok(); }); });
+  }
+  abrir(id) { return this.rodar('explorer.exe', ['shell:AppsFolder\\' + id]); }
+  energia(q) {
+    const c = { bloquear: ['System32\\rundll32.exe', ['user32.dll,LockWorkStation']], suspender: ['System32\\rundll32.exe', ['powrprof.dll,SetSuspendState', '0,1,0']], reiniciar: ['System32\\shutdown.exe', ['/r', '/t', '0']], desligar: ['System32\\shutdown.exe', ['/s', '/t', '0']] }[q];
+    return c ? this.rodar(...c) : undefined;
+  }
+  apps() {
+    const saida = path.join(this.pasta, 'apps.json');
+    return new Promise((ok, falha) => execFile(PS, [...ARGS, path.join(__dirname, 'win', 'apps.ps1'), '-Saida', saida, '-Icones', this.icones], { windowsHide: true, timeout: 180000 }, (e) => {
+      if (e) return falha(e);
+      try { ok(this.lerApps(saida)); } catch (x) { falha(x); }
+    }));
+  }
+  // Lista da última vez, para a dock aparecer na hora enquanto a nova é montada.
+  appsGuardados() { try { return this.lerApps(path.join(this.pasta, 'apps.json')); } catch { return []; } }
+  lerApps(arquivo) {
+    return JSON.parse(fs.readFileSync(arquivo, 'utf8').replace(/^\uFEFF/, '')).filter((a) => a.nome && a.id && !/^https?:/i.test(a.id) && !IGNORAR.test(a.nome)).map((a) => {
+      const f = path.join(this.icones, crypto.createHash('sha1').update(a.id).digest('hex') + '.png');
+      return { id: a.id, nome: a.nome, exe: a.exe || '', icone: fs.existsSync(f) ? pathToFileURL(f).href : null };
+    }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+  // Fechar a entrada faz o ajudante devolver a barra e sair sozinho.
+  parar() { this.parado = true; return new Promise((ok) => { if (!this.ps || this.ps.exitCode !== null) return ok(); this.ps.once('close', ok); this.ps.stdin.end(); setTimeout(ok, 3000); }); }
+}
+module.exports = { Windows };

@@ -1,6 +1,7 @@
 name: Android
 on:
   push:
+    paths-ignore: ['orla/**', '**.md', '.github/workflows/orla.yml']
   workflow_dispatch:
 permissions:
   contents: read

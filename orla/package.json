@@ -1,0 +1,36 @@
+{
+  "name": "orla",
+  "productName": "Orla",
+  "version": "0.1.0",
+  "description": "Dock, menu iniciar e volume novos para o Windows",
+  "author": "Orla",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "app.orla.dock",
+    "asar": false,
+    "files": [
+      "src/**",
+      "telas/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "artifactName": "Orla-Instalador.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

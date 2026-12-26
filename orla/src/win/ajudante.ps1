@@ -1,0 +1,233 @@
+param([int]$Dono = 0)
+# Recebe comandos da Orla (uma linha por comando) e avisa mudancas. Ao terminar, por qualquer motivo, devolve a barra do Windows.
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolume {
+  int RegisterControlChangeNotify(IntPtr p); int UnregisterControlChangeNotify(IntPtr p);
+  int GetChannelCount(out int n);
+  int SetMasterVolumeLevel(float db, IntPtr ctx); int SetMasterVolumeLevelScalar(float v, IntPtr ctx);
+  int GetMasterVolumeLevel(out float db); int GetMasterVolumeLevelScalar(out float v);
+  int SetChannelVolumeLevel(uint c, float db, IntPtr ctx); int SetChannelVolumeLevelScalar(uint c, float v, IntPtr ctx);
+  int GetChannelVolumeLevel(uint c, out float db); int GetChannelVolumeLevelScalar(uint c, out float v);
+  int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, IntPtr ctx); int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
+}
+[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDevice { int Activate([In] ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceEnumerator { int EnumAudioEndpoints(int f, int m, out IntPtr p); int GetDefaultAudioEndpoint(int fluxo, int papel, out IMMDevice d); }
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator { }
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)] public struct Chave { public Guid fmt; public uint pid; }
+[StructLayout(LayoutKind.Explicit, Size = 24)] public struct Valor { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr p; }
+[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPropertyStore {
+  [PreserveSig] int GetCount(out uint n); [PreserveSig] int GetAt(uint i, out Chave k);
+  [PreserveSig] int GetValue([In] ref Chave k, out Valor v); [PreserveSig] int SetValue([In] ref Chave k, [In] ref Valor v); [PreserveSig] int Commit();
+}
+
+public static class Ajudante {
+  delegate bool Enumerar(IntPtr h, IntPtr p);
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int l, t, r, b; }
+  [DllImport("user32.dll")] static extern bool EnumWindows(Enumerar f, IntPtr p);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+  [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int c);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr pai, IntPtr depois, string classe, string t);
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool SystemParametersInfo(uint a, uint p, ref RECT r, uint f);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool h, uint pid);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, uint f, StringBuilder s, ref int n);
+  [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr h, [In] ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore s);
+  [DllImport("ole32.dll")] static extern int PropVariantClear(ref Valor v);
+
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr depois, int x, int y, int w, int a, uint f);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfoW")] static extern bool SpiTexto(uint a, uint p, StringBuilder s, uint f);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfoW")] static extern bool SpiGravar(uint a, uint p, string s, uint f);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
+
+  static StreamWriter saida;
+  static uint dono;
+  static bool escondida; static int reserva; static RECT areaOriginal;
+  static Dictionary<uint, string> caminhos = new Dictionary<uint, string>();
+
+  static void Dizer(string s) { saida.WriteLine(s); saida.Flush(); }
+  static string B64(string s) { return Convert.ToBase64String(Encoding.UTF8.GetBytes(s ?? "")); }
+  static string Classe(IntPtr h) { StringBuilder s = new StringBuilder(128); GetClassName(h, s, 128); return s.ToString(); }
+
+  // ---- Barra de tarefas: so e escondida e a area util so muda nesta sessao; nada e gravado no Windows. ----
+  static List<IntPtr> Barras() {
+    List<IntPtr> l = new List<IntPtr>(); IntPtr h = IntPtr.Zero;
+    foreach (string c in new string[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }) { h = IntPtr.Zero; while ((h = FindWindowEx(IntPtr.Zero, h, c, null)) != IntPtr.Zero) l.Add(h); }
+    return l;
+  }
+  static bool Igual(RECT a, RECT b) { return a.l == b.l && a.t == b.t && a.r == b.r && a.b == b.b; }
+  static void ManterBarra() {
+    if (!escondida) return;
+    foreach (IntPtr h in Barras()) if (IsWindowVisible(h)) ShowWindow(h, 0);
+    RECT quer = new RECT(), tem = new RECT();
+    quer.r = GetSystemMetrics(0); quer.b = GetSystemMetrics(1) - reserva;
+    SystemParametersInfo(0x30, 0, ref tem, 0);
+    if (!Igual(quer, tem)) SystemParametersInfo(0x2F, 0, ref quer, 2);
+  }
+  static void Barra(bool visivel) {
+    if (!visivel) { if (!escondida) { SystemParametersInfo(0x30, 0, ref areaOriginal, 0); escondida = true; } ManterBarra(); }
+    else if (escondida) { escondida = false; foreach (IntPtr h in Barras()) ShowWindow(h, 5); SystemParametersInfo(0x2F, 0, ref areaOriginal, 2); }
+    List<IntPtr> b = Barras(); Dizer("barra\t" + (b.Count > 0 && IsWindowVisible(b[0]) ? "1" : "0"));
+  }
+
+  // ---- Area de trabalho ----
+  static bool mesaLimpa;
+  static IntPtr IconesDaMesa() {
+    IntPtr v = FindWindowEx(FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null), w = IntPtr.Zero;
+    while (v == IntPtr.Zero && (w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero) v = FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null);
+    return v == IntPtr.Zero ? v : FindWindowEx(v, IntPtr.Zero, "SysListView32", null);
+  }
+  static void Mesa(bool limpa) { if (limpa == mesaLimpa) return; mesaLimpa = limpa; IntPtr h = IconesDaMesa(); if (h != IntPtr.Zero) ShowWindow(h, limpa ? 0 : 5); }
+  static void Papel(string arquivo) {
+    using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Control Panel\\Desktop", true)) { k.SetValue("WallpaperStyle", "10"); k.SetValue("TileWallpaper", "0"); }
+    SpiGravar(0x14, 0, arquivo, 3); DizerPapel();
+  }
+  static void DizerPapel() { StringBuilder s = new StringBuilder(1024); SpiTexto(0x73, 1024, s, 0); Dizer("papel\t" + B64(s.ToString())); }
+  static void TemaWindows(int claro) {
+    using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")) { k.SetValue("AppsUseLightTheme", claro, Microsoft.Win32.RegistryValueKind.DWord); k.SetValue("SystemUsesLightTheme", claro, Microsoft.Win32.RegistryValueKind.DWord); }
+    IntPtr r; SendMessageTimeout(new IntPtr(0xffff), 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 500, out r);
+  }
+
+  // ---- Janelas ----
+  static string Caminho(uint pid) {
+    string c; if (caminhos.TryGetValue(pid, out c)) return c;
+    IntPtr p = OpenProcess(0x1000, false, pid); c = "";
+    if (p != IntPtr.Zero) { StringBuilder s = new StringBuilder(1024); int n = 1024; if (QueryFullProcessImageName(p, 0, s, ref n)) c = s.ToString(); CloseHandle(p); }
+    if (caminhos.Count > 500) caminhos.Clear();
+    caminhos[pid] = c; return c;
+  }
+  static string Aumid(IntPtr h) {
+    IPropertyStore s = null;
+    try {
+      Guid iid = typeof(IPropertyStore).GUID;
+      if (SHGetPropertyStoreForWindow(h, ref iid, out s) != 0 || s == null) return "";
+      Chave k = new Chave(); k.fmt = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"); k.pid = 5;
+      Valor v; if (s.GetValue(ref k, out v) != 0) return "";
+      string t = v.vt == 31 ? Marshal.PtrToStringUni(v.p) : ""; PropVariantClear(ref v); return t;
+    } catch (Exception) { return ""; }
+    finally { if (s != null) Marshal.ReleaseComObject(s); }
+  }
+  static bool EhDeApp(IntPtr h, out uint pid) {
+    pid = 0;
+    if (!IsWindowVisible(h)) return false;
+    int ex = GetWindowLong(h, -20); bool app = (ex & 0x40000) != 0;
+    if (!app && ((ex & 0x80) != 0 || (ex & 0x08000000) != 0 || GetWindow(h, 4) != IntPtr.Zero)) return false;
+    int oculta; if (DwmGetWindowAttribute(h, 14, out oculta, 4) == 0 && oculta != 0) return false;
+    GetWindowThreadProcessId(h, out pid);
+    if (pid == dono) return false;
+    string c = Classe(h); return c != "Progman" && c != "WorkerW" && c != "Shell_TrayWnd";
+  }
+  static string Janelas() {
+    StringBuilder b = new StringBuilder("janelas");
+    EnumWindows(delegate(IntPtr h, IntPtr p) {
+      uint pid; if (!EhDeApp(h, out pid)) return true;
+      StringBuilder t = new StringBuilder(256); if (GetWindowText(h, t, 256) == 0) return true;
+      b.Append('\t').Append(h.ToInt64()).Append('|').Append(B64(Caminho(pid))).Append('|').Append(B64(Aumid(h))).Append('|').Append(B64(t.ToString()));
+      return true;
+    }, IntPtr.Zero);
+    return b.ToString();
+  }
+  static string Foco() {
+    IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return null;
+    uint pid; GetWindowThreadProcessId(h, out pid); if (pid == dono) return null;
+    RECT r; GetWindowRect(h, out r); string c = Classe(h);
+    bool mesa = c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Windows.UI.Core.CoreWindow" || c == "XamlExplorerHostIslandWindow";
+    return "foco\t" + h.ToInt64() + "\t" + r.l + "\t" + r.t + "\t" + r.r + "\t" + r.b + "\t" + (IsZoomed(h) ? 1 : 0) + "\t" + (mesa ? 1 : 0);
+  }
+  static void Focar(IntPtr h) {
+    if (IsIconic(h)) ShowWindowAsync(h, 9);
+    keybd_event(0, 0, 0, UIntPtr.Zero); // o Windows so deixa trocar o foco quem recebeu a ultima entrada
+    SetForegroundWindow(h);
+  }
+  static void WinMais(byte k) { keybd_event(0x5B, 0, 1, UIntPtr.Zero); keybd_event(k, 0, 0, UIntPtr.Zero); Thread.Sleep(30); keybd_event(k, 0, 2, UIntPtr.Zero); keybd_event(0x5B, 0, 3, UIntPtr.Zero); }
+
+  // ---- Volume ----
+  static IAudioEndpointVolume Audio() {
+    try {
+      IMMDevice d; object o; IMMDeviceEnumerator e = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+      e.GetDefaultAudioEndpoint(0, 0, out d); if (d == null) return null;
+      Guid iid = typeof(IAudioEndpointVolume).GUID; d.Activate(ref iid, 23, IntPtr.Zero, out o); return (IAudioEndpointVolume)o;
+    } catch (Exception) { return null; }
+  }
+  static string Volume() {
+    IAudioEndpointVolume a = Audio(); if (a == null) return null;
+    float v; bool m; a.GetMasterVolumeLevelScalar(out v); a.GetMute(out m);
+    return "volume\t" + v.ToString("0.000", CultureInfo.InvariantCulture) + "\t" + (m ? "1" : "0");
+  }
+
+  static void Executar(string linha) {
+    string[] p = linha.Split(' ');
+    IntPtr h = IntPtr.Zero; long n; if (p.Length > 1 && long.TryParse(p[1], out n)) h = new IntPtr(n);
+    switch (p[0]) {
+      case "barra": if (p[1] == "esconder") { reserva = int.Parse(p[2]); Barra(false); } else Barra(true); break;
+      case "focar": Focar(h); break;
+      case "minimizar": ShowWindowAsync(h, 6); break;
+      case "fechar": PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); break;
+      case "mudo": { IAudioEndpointVolume a = Audio(); bool m; if (a != null) { a.GetMute(out m); a.SetMute(!m, IntPtr.Zero); } break; }
+      case "volume": { IAudioEndpointVolume a = Audio(); if (a != null) { a.SetMasterVolumeLevelScalar(float.Parse(p[1], CultureInfo.InvariantCulture), IntPtr.Zero); a.SetMute(false, IntPtr.Zero); } break; }
+      case "mesa": Mesa(p[1] == "limpa"); break;
+      case "papel": Papel(Encoding.UTF8.GetString(Convert.FromBase64String(p[1]))); break;
+      case "qualpapel": DizerPapel(); break;
+      case "tema": TemaWindows(p[1] == "claro" ? 1 : 0); break;
+      case "fundo": SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x13); break; // manda o widget para tras das janelas
+      case "rapidos": WinMais(0x41); break;
+      case "avisos": WinMais(0x4E); break;
+    }
+  }
+  public static void Rodar(int pidDono) {
+    dono = (uint)pidDono;
+    try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch (Exception) { }
+    saida = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+    BlockingCollection<string> fila = new BlockingCollection<string>();
+    StreamReader entrada = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+    Thread leitor = new Thread(delegate() { try { string l; while ((l = entrada.ReadLine()) != null) fila.Add(l.Trim()); } catch (Exception) { } fila.CompleteAdding(); });
+    leitor.IsBackground = true; leitor.Start();
+    string vAntes = null, jAntes = null, fAntes = null; Stopwatch r = Stopwatch.StartNew(); long prox = 0;
+    try {
+      while (!fila.IsCompleted) {
+        string c;
+        if (fila.TryTake(out c, 100)) { try { Executar(c); } catch (IOException) { throw; } catch (Exception e) { Dizer("erro\t" + e.Message.Replace('\n', ' ').Replace('\r', ' ')); } prox = Math.Min(prox, r.ElapsedMilliseconds + 60); }
+        if (r.ElapsedMilliseconds < prox) continue;
+        prox = r.ElapsedMilliseconds + 350;
+        ManterBarra();
+        string s = Foco(); if (s != null && s != fAntes) { fAntes = s; Dizer(s); }
+        s = Janelas(); if (s != jAntes) { jAntes = s; Dizer(s); }
+        s = Volume(); if (s != null && s != vAntes) { vAntes = s; Dizer(s); }
+      }
+    } catch (IOException) { }
+    finally { Mesa(false); if (escondida) { escondida = false; foreach (IntPtr b in Barras()) ShowWindow(b, 5); SystemParametersInfo(0x2F, 0, ref areaOriginal, 2); } }
+  }
+}
+'@
+[Ajudante]::Rodar($Dono)

@@ -1,0 +1,20 @@
+#dock { --t: 52px; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: flex-end; height: calc(var(--base) + 16px); padding: 8px 6px; border-radius: calc((var(--base) + 16px) * var(--canto) * .5); background: var(--painel); box-shadow: inset 0 0 0 1px var(--borda), 0 8px 26px #0006; transition: translate .28s cubic-bezier(.2,.8,.2,1); }
+.oculta #dock { translate: 0 calc(100% + 24px); }
+.b { position: relative; flex: none; width: calc(var(--t) + var(--esp)); height: var(--base); display: flex; align-items: flex-end; justify-content: center; }
+.b .ic { transition: translate .2s; }
+.b:active .ic { filter: brightness(.8); }
+/* Colada: ocupa a largura toda, como uma barra. */
+.colada #dock { bottom: 0; left: 0; right: 0; transform: none; justify-content: center; border-radius: 0; }
+.b.ponto::after { content: ''; position: absolute; bottom: -6px; width: 4px; height: 4px; border-radius: 2px; background: var(--fraca); transition: width .2s, background-color .2s; }
+.b.ativa::after { width: 16px; background: var(--tinta); }
+.m-nenhum .b::after { display: none; } .m-traco .b.ponto::after { width: 14px; height: 3px; } .m-traco .b.ativa::after { width: 26px; background: var(--cor); }
+.b.abrindo .ic { animation: pulo .5s cubic-bezier(.3,0,.5,1) 3 alternate; } @keyframes pulo { to { translate: 0 -14px; } }
+.b.alvo { box-shadow: -2px 0 var(--tinta); }
+.b .ic.sis { background: var(--campo); color: var(--tinta); }
+.div { flex: none; width: 1px; height: calc(var(--base) - 14px); margin: 7px 8px; background: var(--borda); }
+#hora { flex: none; height: var(--base); padding: 0 10px; border-radius: 12px; display: grid; align-content: center; text-align: center; line-height: 1.2; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 15px; }
+#hora small { font-size: 11.5px; font-weight: 500; color: var(--fraca); }
+#hora:hover { background: var(--campo); }
+#nome { position: absolute; left: 0; bottom: 0; padding: 5px 11px; border-radius: 9px; background: var(--painel); box-shadow: inset 0 0 0 1px var(--borda), 0 4px 12px #0005; font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; }
+#nome.on { opacity: 1; }
+#dock.vidro { position: absolute; box-shadow: 0 8px 24px #0000004d !important; }

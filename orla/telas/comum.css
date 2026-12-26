@@ -1,0 +1,25 @@
+@font-face { font-family: Onest; src: url(fontes/onest-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Onest; src: url(fontes/onest-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 100 900; unicode-range: U+0100-02FF, U+1E00-1EFF; }
+:root { --cor: #3f8f9b; --painel: color-mix(in oklab, var(--cor) 9%, #14191c); --campo: color-mix(in oklab, var(--cor) 12%, #262d31); --tinta: #f1f4f4; --fraca: #9fabb0; --borda: #ffffff1f; color-scheme: dark; }
+:root.claro { --painel: color-mix(in oklab, var(--cor) 9%, #f6f8f8); --campo: color-mix(in oklab, var(--cor) 13%, #e6eaeb); --tinta: #172024; --fraca: #566267; --borda: #00000018; color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font: 500 14px/1.4 Onest, system-ui, sans-serif; color: var(--tinta); user-select: none; -webkit-user-select: none; cursor: default; }
+button, input { font: inherit; color: inherit; } button { border: 0; background: none; padding: 0; }
+svg.i { width: 1em; height: 1em; fill: currentColor; display: block; }
+:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+/* Ícone de app: --t é o tamanho. */
+.ic { width: var(--t); height: var(--t); flex: none; display: grid; place-items: center; border-radius: 24%; }
+.ic img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.ic svg.i { font-size: calc(var(--t) * .56); }
+.ic.placa { background: var(--c); color: var(--s); } .ic.placa img { width: 64%; height: 64%; }
+.ic.mono { background: var(--cor); color: var(--sobre); } .ic.mono img { filter: grayscale(1) contrast(1.1); }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* ---- Vidro líquido (desenhado em vidro.js) ---- */
+.vidro { position: relative; isolation: isolate; background: none !important; box-shadow: 0 2px 7px #00000040 !important; }
+.fv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+:root.v { --campo: #ffffff24; --borda: #ffffff30; --fraca: color-mix(in oklab, var(--tinta) 78%, transparent); }
+:root.v.claro { --campo: #ffffff70; --borda: #00000020; }
+:root.v:not(.claro) .vidro { text-shadow: 0 1px 3px #0007; }
+:root.f-windows body { font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } :root.f-mono body { font-family: 'Cascadia Code', Consolas, ui-monospace, monospace; }

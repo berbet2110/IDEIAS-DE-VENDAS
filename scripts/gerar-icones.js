@@ -20,6 +20,7 @@ const ph = {
   proxima: 'skip-forward', anterior: 'skip-back', clipe: 'film-strip', print: 'camera', desktop: 'desktop', bloquear: 'lock-simple',
   tarefas: 'pulse', casa: 'house', jogo: 'game-controller', busca: 'magnifying-glass', mais: 'plus', check: 'check',
   fechar: 'x', celular: 'device-mobile', lixo: 'trash', sol: 'sun', lua: 'moon', janela: 'app-window', auto: 'arrows-clockwise', tela: 'corners-out',
+  apps: 'squares-four', ajustes: 'gear-six', desligar: 'power', reiniciar: 'arrow-clockwise', suspender: 'moon-stars', rede: 'sliders-horizontal', pasta: 'folder', gota: 'drop', estilos: 'magic-wand', papel: 'image', widgets: 'layout', dock: 'dots-three-outline', windows: 'windows-logo', relogio: 'clock', calendario: 'calendar-blank', notas: 'note',
 };
 const ui = {};
 // Sinais finos ficam melhores em negrito; na versão cheia viram caixinhas.
@@ -31,5 +32,5 @@ for (const [k, n] of Object.entries(ph)) {
 }
 const brands = {};
 for (const [slug, re] of Object.entries(marcas)) brands[slug] = { cor: '#' + bySlug[slug].hex, d: bySlug[slug].path, re };
-fs.writeFileSync(path.join(__dirname, '../public/shared/icones.js'),
+for (const destino of ['../public/shared/icones.js', '../orla/telas/icones.js']) fs.writeFileSync(path.join(__dirname, destino),
   `// Arquivo gerado por scripts/gerar-icones.js. Ícones: Phosphor (MIT) e Simple Icons (CC0).\nexport const UI = ${JSON.stringify(ui)};\nexport const MARCAS = ${JSON.stringify(brands)};\n`);

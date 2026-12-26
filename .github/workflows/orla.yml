@@ -1,0 +1,27 @@
+name: Orla
+on:
+  push:
+    paths: ['orla/**', '.github/workflows/orla.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: orla } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: orla/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: node test/no-windows.js
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - run: node test/app-no-windows.js dist/win-unpacked/Orla.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: foto-orla, path: orla/dist/foto.png, if-no-files-found: warn }
+      - uses: actions/upload-artifact@v4
+        with: { name: Orla-Windows, path: orla/dist/Orla-Instalador.exe }
