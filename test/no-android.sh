@@ -17,14 +17,18 @@ PY
     if [ -n "$P1" ]; then adb shell input tap $P1; return 0; fi
     sleep 2
   done
-  echo "FALHA não achei na tela: $1"; return 1
+  echo "FALHA não achei na tela: $1. Vi:"; grep -oE '(text|resource-id|package)="[^"]+"' t.xml | sort -u | head -30; return 1
 }
 celulares() {
 node -e '
 const W=require("ws"),fs=require("fs");const k=new URL(fs.readFileSync("demo.log","utf8").trim()).searchParams.get("k");
 const w=new W("ws://127.0.0.1:4750/?k="+k);w.on("message",d=>{const m=JSON.parse(d);if(m.t==="conexao"){console.log("celulares:",m.celulares);process.exit(m.celulares===1?0:1)}});setTimeout(()=>process.exit(1),5000)'
 }
-npm run -s demo > demo.log & sleep 3
+node src/demo.js > demo.log &
+trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+# Sem o aviso de tela cheia do Android por cima do app.
+adb shell settings put secure immersive_mode_confirmations confirmed
+sleep 3
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -W -n $P/.Principal; sleep 5; foto 1-inicio
@@ -44,5 +48,5 @@ adb shell am force-stop $P
 adb shell am start -W -n $P/.Principal; sleep 10; foto 4-deck
 if adb logcat -d | grep -A12 "FATAL EXCEPTION"; then exit 1; fi
 celulares
-kill %1; pkill -f src/demo.js || true; sleep 4; foto 5-sem-pc
+kill %1; sleep 4; foto 5-sem-pc
 adb shell am force-stop $P; adb shell am start -W -n $P/.Principal; sleep 8; foto 6-pc-desligado
