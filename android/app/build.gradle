@@ -9,4 +9,5 @@ dependencies {
   implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
   // O leitor de QR usa androidx.core e androidx.fragment, mas não os declara: sem isto o app fecha ao abrir a câmera.
   implementation 'androidx.fragment:fragment:1.8.5'
+  implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22') // evita classes repetidas do Kotlin
 }
