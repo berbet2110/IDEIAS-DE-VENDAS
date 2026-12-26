@@ -19,8 +19,10 @@ class Windows extends EventEmitter {
     fs.mkdirSync(this.icones, { recursive: true });
   }
   iniciar() {
-    // detached: sem isso o Windows mata o ajudante junto com a Orla, antes de ele devolver a barra.
-    const p = (this.ps = spawn(PS, [...ARGS, path.join(__dirname, 'win', 'ajudante.ps1'), '-Dono', String(process.pid)], { windowsHide: true, detached: true }));
+    // O Windows mata os filhos diretos junto com a Orla. Passando pelo cmd, o ajudante é "neto":
+    // ele sobrevive o bastante para perceber que a Orla fechou e devolver a barra.
+    const linha = [PS, ...ARGS, path.join(__dirname, 'win', 'ajudante.ps1'), '-Dono', String(process.pid)].map((x) => `"${x}"`).join(' ');
+    const p = (this.ps = spawn(path.join(SYS, 'System32', 'cmd.exe'), ['/d', '/s', '/c', `"${linha}"`], { windowsHide: true, windowsVerbatimArguments: true }));
     let resto = '', erro = '';
     p.stdout.setEncoding('utf8');
     p.stdout.on('data', (d) => { const l = (resto + d).split(/\r?\n/); resto = l.pop(); l.filter(Boolean).forEach((x) => this.linha(x)); });
@@ -38,6 +40,7 @@ class Windows extends EventEmitter {
   }
   linha(l) {
     const [tipo, ...v] = l.split('\t');
+    if (tipo === 'pid') this.pid = Number(v[0]);
     if (tipo === 'volume') this.emit('volume', { volume: Number(v[0]), mudo: v[1] === '1' });
     if (tipo === 'foco') { const [h, x, y, r, b, max, mesa] = v.map(Number); this.emit('foco', { h, ret: { x, y, width: r - x, height: b - y }, maximizada: !!max, mesa: !!mesa }); }
     if (tipo === 'janelas') this.emit('janelas', v.filter(Boolean).map((j) => { const [h, exe, aumid, titulo] = j.split('|'); return { h: Number(h), exe: txt(exe), aumid: txt(aumid), titulo: txt(titulo) }; }));

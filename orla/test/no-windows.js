@@ -33,7 +33,7 @@ const olhar = () => JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-E
   const original = papel; w.papel(img); await dormir(2500); ver('troca o papel de parede', papel === img, papel); w.papel(original); await dormir(1000);
   w.mesa(true); await dormir(500); w.mesa(false);
   const t = await w.temaAtual(); w.tema('escuro'); await dormir(800); const t2 = await w.temaAtual(); w.tema('claro'); await dormir(800); const t3 = await w.temaAtual(); ver('muda o tema do Windows', t2 === 'escuro' && t3 === 'claro', [t, t2, t3]); w.tema(t); await dormir(500);
-  w.ps.kill(); await dormir(7000);
+  process.kill(w.pid); await dormir(7000);
   const m = olhar(); ver('se recupera quando o ajudante morre', !m.visivel && m.area === d.area && w.ps.exitCode === null, m);
   await w.parar(); await dormir(800);
   const f = olhar(); ver('devolve a barra ao sair', f.visivel === antes.visivel && f.area === antes.area, f);

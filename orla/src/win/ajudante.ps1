@@ -232,6 +232,7 @@ public static class Ajudante {
     dono = (uint)pidDono;
     try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch (Exception) { }
     saida = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+    Dizer("pid\t" + Process.GetCurrentProcess().Id);
     BlockingCollection<string> fila = new BlockingCollection<string>();
     StreamReader entrada = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
     Thread leitor = new Thread(delegate() { try { string l; while ((l = entrada.ReadLine()) != null) fila.Add(l.Trim()); } catch (Exception) { } fila.CompleteAdding(); });
