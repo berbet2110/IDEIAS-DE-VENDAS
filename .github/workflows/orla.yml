@@ -24,6 +24,9 @@ jobs:
       - run: node test/app-no-windows.js dist/win-unpacked/Orla.exe
         timeout-minutes: 3
         if: success() || failure()
+      - run: node test/cliques-no-windows.js dist/win-unpacked/Orla.exe
+        timeout-minutes: 3
+        if: success() || failure()
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-orla, path: orla/dist/foto.png, if-no-files-found: warn }
