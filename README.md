@@ -14,7 +14,7 @@ Prefere não instalar no PC? Use a [versão portátil](https://github.com/berbet
 
 ## Orla: personalização do Windows
 
-Dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável. Baixe o [Orla-Instalador.exe](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/download/orla-v0.1.0/Orla-Instalador.exe) ou veja a [pasta do projeto](orla).
+Dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável. Baixe o [Orla-Instalador.exe](https://github.com/berbet2110/IDEIAS-DE-VENDAS/releases/download/orla-v0.1.1/Orla-Instalador.exe) ou veja a [pasta do projeto](orla).
 
 ## Usar o Palma
 
