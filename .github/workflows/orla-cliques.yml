@@ -1,0 +1,30 @@
+name: Orla cliques
+# Compara os cliques na dock entre a versão publicada e a atual, em cenas parecidas com ligar o PC.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  cliques:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { versao: [publicada, atual], cena: [trava, ligar], vez: [1, 2] }
+    defaults: { run: { working-directory: orla } }
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.versao == 'atual'
+        run: npm ci && npx electron-builder --win --dir --publish never && Move-Item dist/win-unpacked $env:RUNNER_TEMP/o
+      - if: matrix.versao == 'publicada'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download orla-v0.1.1 -p Orla-Instalador.exe -D $env:RUNNER_TEMP
+          Start-Process "$env:RUNNER_TEMP/Orla-Instalador.exe" /S -Wait
+          Get-Process Orla -ErrorAction SilentlyContinue | Stop-Process -Force
+          $x = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter Orla.exe | Select-Object -First 1
+          Copy-Item $x.DirectoryName $env:RUNNER_TEMP/o -Recurse
+      # A primeira abertura cria a configuração; o teste é sempre da segunda em diante.
+      - run: |
+          $p = Start-Process $env:RUNNER_TEMP/o/Orla.exe -PassThru; Start-Sleep 25; taskkill /f /im Orla.exe; Start-Sleep 5
+          node test/cliques-no-windows.js $env:RUNNER_TEMP/o/Orla.exe ${{ matrix.cena }}
+        timeout-minutes: 4
