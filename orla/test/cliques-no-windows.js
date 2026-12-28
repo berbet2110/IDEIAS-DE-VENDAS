@@ -35,4 +35,7 @@ const cena = process.argv[3] || 'trava';
   ver('o botão do Explorador abre uma janela', await perguntar('dock', `!!document.querySelector('.b.ponto[aria-label="File Explorer"]')`));
   execFileSync('taskkill', ['/f', '/im', 'Orla.exe']); await dormir(1500);
   process.exit(ruim);
-})().catch((e) => { console.log('FALHA', e); try { execFileSync('taskkill', ['/f', '/im', 'Orla.exe']); } catch {} process.exit(1); });
+})().catch((e) => { console.log('FALHA', e);
+  // Quem parou: o processo principal ou a tela?
+  try { console.log(execFileSync('powershell.exe', ['-NoProfile', '-Command', "Get-Process Orla | ForEach-Object { $w = $_.Threads | Group-Object WaitReason | ForEach-Object { $_.Name + '=' + $_.Count }; 'diag pid ' + $_.Id + ' cpu ' + $_.CPU + ' responde ' + $_.Responding + ' ' + ($w -join ' ') }"], { encoding: 'utf8' })); } catch {}
+  try { execFileSync('taskkill', ['/f', '/im', 'Orla.exe']); } catch {} process.exit(1); });
