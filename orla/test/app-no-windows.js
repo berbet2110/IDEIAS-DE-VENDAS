@@ -23,7 +23,7 @@ const olhar = () => JSON.parse(ps('-File', path.join(__dirname, 'espiao.ps1')));
   const tela = JSON.parse(ps('-Command', `Add-Type -AssemblyName System.Windows.Forms; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; "[$($b.Width),$($b.Height)]"`));
   mouse(300, 200); await perguntar('ajustes', 'setTimeout(() => window.close(), 50); 1'); await dormir(1500);
   ver('na área de trabalho a dock aparece', (await oculta()) === false);
-  ps('-Command', 'Start-Process msinfo32 -WindowStyle Maximized'); await dormir(6000);
+  ps('-Command', 'Start-Process msinfo32'); await dormir(6000);
   const jan = JSON.parse(ps('-File', path.join(__dirname, 'espiao.ps1'), '-Programa', 'msinfo32'));
   ver('o app maximizado usa a tela inteira', jan.maximizada && jan.r >= tela[0] && jan.b >= tela[1], { jan, tela });
   ver('a dock some', (await oculta()) === true);
