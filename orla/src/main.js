@@ -162,8 +162,8 @@ function conferirDock() {
   if (some !== oculta) { oculta = some; dock.webContents.send('orla', 'oculta', some); conferirMouse(); }
 }
 // A dock só recebe o mouse quando ele está em cima dela; no resto, o clique passa para o que está atrás.
-// Medimos a posição aqui, sem o "forward" do Electron: ele usa um gancho que o Windows desliga
-// sem avisar quando o PC está lento (ao ligar, por exemplo), e aí nenhum botão funciona.
+// Medimos a posição aqui, sem o "forward" do Electron: ele depende de um gancho que o
+// Windows pode desligar quando o PC está lento.
 function conferirMouse() {
   if (!dock || dock.isDestroyed()) return;
   let d = false;

@@ -100,6 +100,8 @@ public static class Ajudante {
       return true;
     }, IntPtr.Zero);
   }
+  // pedida: ao ligar o PC, a Orla pode abrir antes de a barra existir. Sem insistir, a barra
+  // nasce por cima da dock e fica com todos os cliques.
   static bool pedida;
   static void ManterBarra() {
     if (pedida && !escondida && Barras().Count > 0) { Barra(false); return; }
