@@ -100,7 +100,9 @@ public static class Ajudante {
       return true;
     }, IntPtr.Zero);
   }
+  static bool pedida;
   static void ManterBarra() {
+    if (pedida && !escondida && Barras().Count > 0) { Barra(false); return; }
     if (!escondida) return;
     foreach (IntPtr h in Barras()) if (IsWindowVisible(h)) ShowWindow(h, 0);
     RECT quer = new RECT(); quer.r = GetSystemMetrics(0); quer.b = GetSystemMetrics(1) - reserva;
@@ -224,7 +226,7 @@ public static class Ajudante {
     string[] p = linha.Split(' ');
     IntPtr h = IntPtr.Zero; long n; if (p.Length > 1 && long.TryParse(p[1], out n)) h = new IntPtr(n);
     switch (p[0]) {
-      case "barra": if (p[1] == "esconder") { reserva = int.Parse(p[2]); Barra(false); } else Barra(true); break;
+      case "barra": if (p[1] == "esconder") { reserva = int.Parse(p[2]); pedida = true; Barra(false); } else { pedida = false; Barra(true); } break;
       case "focar": Focar(h); break;
       case "minimizar": ShowWindowAsync(h, 6); break;
       case "fechar": PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); break;

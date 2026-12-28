@@ -1,7 +1,7 @@
 {
   "name": "orla",
   "productName": "Orla",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Dock, menu iniciar e volume novos para o Windows",
   "author": "Orla",
   "private": true,

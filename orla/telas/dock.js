@@ -1,7 +1,7 @@
 import { $, el, ui, iconeApp, tema, vidroDaJanela } from './comum.js';
 const dock = $('dock'), nome = $('nome');
 const vidrar = vidroDaJanela(dock);
-let e, ponteiro = null, dentro = false, quadro, atual = 0, levando = null, assinatura = '';
+let e, ponteiro = null, viva = 0, quadro, atual = 0, levando = null, assinatura = '';
 
 const botao = (rotulo, icone, clique, extra = {}) => el('button', { class: 'b', 'aria-label': rotulo, onclick: clique, ...extra }, icone);
 const sistema = (n) => el('span', { class: 'ic sis' }, ui(n));
@@ -20,11 +20,11 @@ function pintar() {
         { oncontextmenu: (ev) => { ev.preventDefault(); ev.stopPropagation(); orla.mandar('menuItem', i.chave); }, draggable: i.fixo ? 'true' : null });
       b.classList.toggle('ponto', i.janelas.length > 0); b.classList.toggle('ativa', i.ativa);
       if (i.fixo) {
-        b.ondragstart = (ev) => { levando = i.id; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', i.nome); ponteiro = null; animar(); };
+        b.ondragstart = (ev) => { levando = i.id; orla.mandar('arrastando', true); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', i.nome); ponteiro = null; animar(); };
         b.ondragover = (ev) => { if (levando) { ev.preventDefault(); b.classList.add('alvo'); } };
         b.ondragleave = () => b.classList.remove('alvo');
-        b.ondrop = (ev) => { ev.preventDefault(); const f = c.fixos.filter((x) => x !== levando); if (levando !== i.id) f.splice(f.indexOf(i.id), 0, levando); levando = null; orla.mandar('ordem', f); };
-        b.ondragend = () => { levando = null; assinatura = ''; pintar(); };
+        b.ondrop = (ev) => { ev.preventDefault(); const f = c.fixos.filter((x) => x !== levando); if (levando !== i.id) f.splice(f.indexOf(i.id), 0, levando); levando = null; orla.mandar('arrastando', false); orla.mandar('ordem', f); };
+        b.ondragend = () => { levando = null; orla.mandar('arrastando', false); assinatura = ''; pintar(); };
       }
       return b;
     }),
@@ -49,6 +49,7 @@ function passo() {
     b.style.setProperty('--t', base * (1 + (zoom - 1) * atual * (Math.cos(d * Math.PI) + 1) / 2) + 'px');
   });
   vidrar();
+  if (dock.offsetWidth !== viva) orla.mandar('larguraViva', viva = dock.offsetWidth);
   const b = ponteiro && !levando && document.elementFromPoint(ponteiro.x, ponteiro.y)?.closest('.b');
   nome.classList.toggle('on', !!b);
   if (b) { nome.textContent = b.getAttribute('aria-label'); const r = b.querySelector('.ic').getBoundingClientRect(); nome.style.left = Math.max(4, r.left + r.width / 2 - nome.offsetWidth / 2) + 'px'; nome.style.bottom = innerHeight - r.top + 9 + 'px'; }
@@ -56,9 +57,9 @@ function passo() {
 }
 addEventListener('mousemove', (ev) => {
   const d = !!ev.target.closest?.('#dock');
-  if (d !== dentro) { dentro = d; orla.mandar('mouse', d); }
   ponteiro = d ? { x: ev.clientX, y: ev.clientY } : null; animar();
 });
-document.addEventListener('mouseleave', () => { if (levando) return; ponteiro = null; if (dentro) { dentro = false; orla.mandar('mouse', false); } animar(); });
+document.addEventListener('mouseleave', () => { if (levando) return; ponteiro = null; animar(); });
 dock.oncontextmenu = (ev) => { ev.preventDefault(); orla.mandar('menuItem', null); };
-orla.ouvir((t, d) => { if (t === 'estado') { e = d; pintar(); } if (t === 'oculta') { document.body.classList.toggle('oculta', d); dentro = false; ponteiro = null; animar(); } });
+orla.ouvir((t, d) => { if (t === 'estado') { e = d; pintar(); } if (t === 'oculta') { document.body.classList.toggle('oculta', d); ponteiro = null; animar(); }
+  if (t === 'fora') { ponteiro = null; animar(); } });

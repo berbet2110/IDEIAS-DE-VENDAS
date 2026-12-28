@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, screen, ipcMain, globalShortcut, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, screen, ipcMain, globalShortcut, nativeImage, dialog, powerMonitor } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,7 +10,7 @@ const win = process.platform === 'win32';
 // O vidro também funciona em PCs sem placa de vídeo. As telas são só locais, então é seguro.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 const estado = { apps: [], prontos: false, janelas: [], ativa: 0, volume: { volume: 0.5, mudo: false }, itens: [], tela: null, sistema: null, papeis: [] };
-let config, arquivo, sis, bandeja, dock, menu, volume, ajustes, foco, saindo = false, reveladaAte = 0, larguraDock = 600, oculta = false, barraTemporaria = false, volumeAlvo = null, somVisto = false, tempoVolume;
+let config, arquivo, sis, bandeja, dock, menu, volume, ajustes, foco, saindo = false, reveladaAte = 0, larguraDock = 600, larguraViva = 0, mouseDentro = false, arrastando = false, oculta = false, barraTemporaria = false, volumeAlvo = null, somVisto = false, tempoVolume;
 const icones = new Map(), widgets = {};
 const TAMANHOS = { relogio: [300, 150], calendario: [270, 290], sistema: [270, 170], notas: [290, 270] };
 let pasta, arquivoGuardado, guardado = {}, assinaturaPapel = '';
@@ -22,10 +22,13 @@ const nova = (nome, op) => {
   const pos = () => !w.isDestroyed() && w.webContents.send('orla', 'lugar', w.getContentBounds());
   w.on('move', pos); w.on('resize', pos); w.on('show', pos); w.webContents.on('did-finish-load', pos);
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('render-process-gone', () => setTimeout(() => !saindo && !w.isDestroyed() && w.reload(), 1000));
   w.webContents.on('will-navigate', (e) => e.preventDefault());
   w.webContents.on('did-finish-load', () => { enviar(w); enviarPapel(w); });
   return w;
 };
+// Sem travar o app enquanto o aviso está aberto.
+const avisar = (t) => dialog.showMessageBox({ type: 'warning', title: 'Orla', message: t });
 let papel = null;
 const enviarPapel = (w) => papel && w && !w.isDestroyed() && w.webContents.send('orla', 'papel', papel);
 const enviar = (w) => w && !w.isDestroyed() && w.webContents.send('orla', 'estado', { ...estado, config, login: app.getLoginItemSettings().openAtLogin });
@@ -156,7 +159,23 @@ function conferirDock() {
   }
   // Em tela cheia a janela sai de verdade, para não custar nada ao jogo.
   if (motivo === 'total' ? dock.isVisible() : !dock.isVisible()) motivo === 'total' ? dock.hide() : dock.showInactive();
-  if (some !== oculta) { oculta = some; dock.webContents.send('orla', 'oculta', some); if (some) dock.setIgnoreMouseEvents(true, { forward: true }); }
+  if (some !== oculta) { oculta = some; dock.webContents.send('orla', 'oculta', some); conferirMouse(); }
+}
+// A dock só recebe o mouse quando ele está em cima dela; no resto, o clique passa para o que está atrás.
+// Medimos a posição aqui, sem o "forward" do Electron: ele usa um gancho que o Windows desliga
+// sem avisar quando o PC está lento (ao ligar, por exemplo), e aí nenhum botão funciona.
+function conferirMouse() {
+  if (!dock || dock.isDestroyed()) return;
+  let d = false;
+  if (dock.isVisible() && !oculta) {
+    const c = screen.getCursorScreenPoint(), a = areaDock(), t = screen.getPrimaryDisplay().bounds;
+    const w = config.forma === 'colada' ? t.width : mouseDentro ? Math.max(larguraViva, larguraDock) : larguraDock;
+    const x = t.x + (t.width - w) / 2, sobe = mouseDentro ? config.tamanho * (config.zoom - 1) : 0;
+    d = arrastando || (c.x >= x && c.x < x + w && c.y >= a.y - sobe && c.y < t.y + t.height);
+  }
+  if (d === mouseDentro) return;
+  mouseDentro = d; dock.setIgnoreMouseEvents(!d);
+  if (!d) dock.webContents.send('orla', 'fora');
 }
 function alternarMenu() {
   if (menu.isVisible()) { menu.hide(); return; }
@@ -184,7 +203,8 @@ function menuDoItem(chave) {
   Menu.buildFromTemplate(itens).popup({ window: dock });
 }
 const acoes = {
-  mouse: (dentro) => dock.setIgnoreMouseEvents(!dentro, { forward: true }),
+  larguraViva: (w) => { if (Number.isFinite(w)) larguraViva = w; },
+  arrastando: (v) => { arrastando = !!v; },
   largura: (w) => { if (Number.isFinite(w)) larguraDock = w; },
   clicar: (chave) => { const i = estado.itens.find((x) => x.chave === chave); if (!i) return; const a = L.acaoDoClique(i, estado.ativa); if (a.t === 'abrir') sis.abrir(a.id); else sis[a.t](a.h); menu.hide(); },
   menuItem: menuDoItem,
@@ -219,7 +239,8 @@ else {
     try { config = L.limparConfig(JSON.parse(fs.readFileSync(arquivo, 'utf8'))); } catch { config = L.limparConfig(); }
     sis = win ? new (require('./windows').Windows)(pasta) : new (require('./simulado').Simulado)();
     dock = nova('dock', { focusable: false, alwaysOnTop: true });
-    dock.setAlwaysOnTop(true, 'pop-up-menu'); dock.setIgnoreMouseEvents(true, { forward: true });
+    dock.setAlwaysOnTop(true, 'pop-up-menu'); dock.setIgnoreMouseEvents(true);
+    dock.webContents.on('did-finish-load', () => { dock.webContents.send('orla', 'oculta', oculta); mouseDentro = false; dock.setIgnoreMouseEvents(true); });
     menu = nova('menu', { width: 680, height: 640, alwaysOnTop: true });
     menu.setAlwaysOnTop(true, 'pop-up-menu'); menu.on('blur', () => menu.hide());
     volume = nova('volume', { width: 300, height: 76, focusable: false, alwaysOnTop: true });
@@ -234,12 +255,13 @@ else {
       if (primeiro || !mudou) enviar(dock); else mostrarVolume();
     });
     sis.on('papel', (n) => { estado.papelNome = n; estado.papelMudou = guardado.papel !== undefined; lerPapel(n); setTimeout(() => lerPapel(n), 1500); });
-    sis.on('falha', (t) => dialog.showErrorBox('Orla', t));
+    sis.on('falha', avisar);
     sis.iniciar();
     estado.apps = sis.appsGuardados();
     aplicar();
     screen.on('display-metrics-changed', () => aplicar()); screen.on('display-added', aplicar); screen.on('display-removed', aplicar);
-    setInterval(conferirDock, 120); setInterval(medirSistema, 2000);
+    setInterval(conferirDock, 120); setInterval(conferirMouse, 40);
+    powerMonitor.on('resume', aplicar); powerMonitor.on('unlock-screen', aplicar); setInterval(medirSistema, 2000);
     setInterval(() => lerPapel(estado.papelNome || ''), 10000); // troca por apresentação de slides
     aplicarTemaWindows();
 
@@ -248,7 +270,7 @@ else {
     bandeja.setContextMenu(Menu.buildFromTemplate([{ label: 'Ajustes da Orla', click: abrirAjustes }, { label: 'Sair e voltar ao Windows normal', click: () => app.quit() }]));
     if (primeira) abrirAjustes();
 
-    try { estado.apps = await sis.apps(); } catch (e) { if (!estado.apps.length) dialog.showErrorBox('Orla', 'Não consegui listar os apps: ' + e.message); }
+    try { estado.apps = await sis.apps(); } catch (e) { if (!estado.apps.length) avisar('Não consegui listar os apps: ' + e.message); }
     estado.prontos = true;
     if (!config.fixos && estado.apps.length) salvar({ fixos: L.sugerirFixos(estado.apps) });
     montar();
