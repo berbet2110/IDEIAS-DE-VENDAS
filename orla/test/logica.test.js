@@ -24,12 +24,17 @@ test('clique abre, foca, alterna e minimiza', () => {
 });
 test('some em tela cheia, mas não com janela maximizada', () => {
   const tela = { x: 0, y: 0, width: 1920, height: 1080 }, dock = { x: 600, y: 990, width: 700, height: 90 };
-  const r = (f, autoEsconder = false) => L.deveEsconder({ foco: f, tela, dock, autoEsconder });
+  const r = (f, esconder = false) => L.deveEsconder({ foco: f, tela, dock, esconder });
   assert.equal(r({ ret: tela, maximizada: false }), 'total');
   assert.equal(r({ ret: tela, maximizada: false, mesa: true }), false);
   assert.equal(r({ ret: tela, maximizada: true }), false);
   assert.equal(r({ ret: tela, maximizada: true }, true), 'auto');
-  assert.equal(r({ ret: { x: 0, y: 0, width: 800, height: 600 } }, true), false);
+  const pequena = { x: 0, y: 0, width: 800, height: 600 };
+  assert.equal(r({ ret: pequena }, true), false);
+  assert.equal(r({ ret: pequena, atras: true }, true), 'auto');
+  assert.equal(r({ ret: tela, mesa: true, atras: true }, true), 'auto');
+  assert.equal(r({ ret: pequena, atras: true }), false);
+  assert.equal(L.limparConfig({ autoEsconder: false }).esconder, true);
 });
 test('configuração inválida volta ao padrão', () => {
   const c = L.limparConfig({ cor: 'red', tamanho: 999, icones: '?', fixos: ['a', 'a', 3] });

@@ -1,3 +1,4 @@
+param([string]$Programa = '')
 # Olha de fora se a barra de tarefas esta visivel e qual e a area util. Usado so nos testes.
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices;
@@ -6,7 +7,10 @@ public static class E {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint p, ref R r, uint f);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+  public static string Janela(IntPtr h) { R r; GetWindowRect(h, out r); return "{\"maximizada\":" + (IsZoomed(h) ? "true" : "false") + ",\"l\":" + r.l + ",\"t\":" + r.t + ",\"r\":" + r.r + ",\"b\":" + r.b + "}"; }
   public static string Ver() { IntPtr h = FindWindow("Shell_TrayWnd", null); R r = new R(); SystemParametersInfo(0x30, 0, ref r, 0); return "{\"existe\":" + (h != IntPtr.Zero ? "true" : "false") + ",\"visivel\":" + (IsWindowVisible(h) ? "true" : "false") + ",\"area\":\"" + r.l + "," + r.t + "," + r.r + "," + r.b + "\"}"; }
 }
 '@
-[E]::Ver()
+if ($Programa) { [E]::Janela((Get-Process $Programa | Where-Object MainWindowHandle | Select-Object -First 1).MainWindowHandle) } else { [E]::Ver() }

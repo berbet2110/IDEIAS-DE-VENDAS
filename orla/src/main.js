@@ -107,7 +107,7 @@ function aplicar() {
   estado.tela = t.bounds;
   dock.setBounds({ x: t.bounds.x, y: t.bounds.y + t.bounds.height - alto, width: t.bounds.width, height: alto });
   const esconder = config.ligada && !barraTemporaria;
-  sis.barra(!esconder, config.autoEsconder ? 0 : alturaDock() * t.scaleFactor);
+  sis.barra(!esconder, config.esconder ? 0 : alturaDock() * t.scaleFactor);
   globalShortcut.unregisterAll();
   if (config.ligada) {
     globalShortcut.register('Alt+Space', alternarMenu);
@@ -145,7 +145,7 @@ function conferirDock() {
   if (!dock || dock.isDestroyed()) return;
   const tela = screen.getPrimaryDisplay().bounds;
   const f = foco && { ...foco, ret: win ? screen.screenToDipRect(null, foco.ret) : foco.ret };
-  const motivo = !config.ligada ? 'total' : L.deveEsconder({ foco: f, tela, dock: areaDock(), autoEsconder: config.autoEsconder });
+  const motivo = !config.ligada ? 'total' : L.deveEsconder({ foco: f, tela, dock: areaDock(), esconder: config.esconder });
   let some = !!motivo;
   if (motivo === 'auto') {
     const c = screen.getCursorScreenPoint(), a = areaDock();
@@ -180,7 +180,7 @@ function menuDoItem(chave) {
     if (i.janelas.length) itens.push({ label: i.janelas.length > 1 ? 'Fechar todas' : 'Fechar', click: () => i.janelas.forEach((j) => sis.fechar(j.h)) });
     itens.push({ type: 'separator' });
   }
-  itens.push({ label: 'Mostrar a barra do Windows por 15 segundos', click: () => { barraTemporaria = true; aplicar(); setTimeout(() => { barraTemporaria = false; if (!saindo) aplicar(); }, 15000); } }, { label: 'Ajustes da Orla', click: abrirAjustes });
+  itens.push({ label: 'Mostrar a barra do Windows por 15 segundos', click: () => { barraTemporaria = true; aplicar(); setTimeout(() => { barraTemporaria = false; if (!saindo) aplicar(); }, 15000); } }, { label: 'Esconder a dock quando houver um app embaixo', type: 'checkbox', checked: config.esconder, click: () => { salvar({ esconder: !config.esconder }); aplicar(); } }, { label: 'Ajustes da Orla', click: abrirAjustes });
   Menu.buildFromTemplate(itens).popup({ window: dock });
 }
 const acoes = {

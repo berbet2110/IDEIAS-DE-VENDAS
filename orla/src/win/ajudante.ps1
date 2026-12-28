@@ -181,12 +181,23 @@ public static class Ajudante {
     }, IntPtr.Zero);
     return b.ToString();
   }
+  // Alguma janela maximizada a vista no monitor principal?
+  static bool TemMaximizada() {
+    bool achou = false; int larg = GetSystemMetrics(0), alt = GetSystemMetrics(1);
+    EnumWindows(delegate(IntPtr h, IntPtr p) {
+      uint pid; RECT r;
+      if (!IsZoomed(h) || IsIconic(h) || !EhDeApp(h, out pid) || !GetWindowRect(h, out r)) return true;
+      int x = (r.l + r.r) / 2, y = (r.t + r.b) / 2; achou = x >= 0 && x < larg && y >= 0 && y < alt;
+      return !achou;
+    }, IntPtr.Zero);
+    return achou;
+  }
   static string Foco() {
     IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return null;
     uint pid; GetWindowThreadProcessId(h, out pid); if (pid == dono) return null;
     RECT r; GetWindowRect(h, out r); string c = Classe(h);
     bool mesa = c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Windows.UI.Core.CoreWindow" || c == "XamlExplorerHostIslandWindow";
-    return "foco\t" + h.ToInt64() + "\t" + r.l + "\t" + r.t + "\t" + r.r + "\t" + r.b + "\t" + (IsZoomed(h) ? 1 : 0) + "\t" + (mesa ? 1 : 0);
+    return "foco\t" + h.ToInt64() + "\t" + r.l + "\t" + r.t + "\t" + r.r + "\t" + r.b + "\t" + (IsZoomed(h) ? 1 : 0) + "\t" + (mesa ? 1 : 0) + "\t" + (TemMaximizada() ? 1 : 0);
   }
   static void Focar(IntPtr h) {
     if (IsIconic(h)) ShowWindowAsync(h, 9);

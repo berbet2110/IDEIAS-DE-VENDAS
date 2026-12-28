@@ -42,7 +42,7 @@ class Windows extends EventEmitter {
     const [tipo, ...v] = l.split('\t');
     if (tipo === 'pid') this.pid = Number(v[0]);
     if (tipo === 'volume') this.emit('volume', { volume: Number(v[0]), mudo: v[1] === '1' });
-    if (tipo === 'foco') { const [h, x, y, r, b, max, mesa] = v.map(Number); this.emit('foco', { h, ret: { x, y, width: r - x, height: b - y }, maximizada: !!max, mesa: !!mesa }); }
+    if (tipo === 'foco') { const [h, x, y, r, b, max, mesa, atras] = v.map(Number); this.emit('foco', { h, ret: { x, y, width: r - x, height: b - y }, maximizada: !!max, mesa: !!mesa, atras: !!atras }); }
     if (tipo === 'janelas') this.emit('janelas', v.filter(Boolean).map((j) => { const [h, exe, aumid, titulo] = j.split('|'); return { h: Number(h), exe: txt(exe), aumid: txt(aumid), titulo: txt(titulo) }; }));
     if (tipo === 'papel') this.emit('papel', txt(v[0]));
     if (tipo === 'barra') this.emit('barra', v[0] === '1');

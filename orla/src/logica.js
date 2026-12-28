@@ -2,7 +2,7 @@
 const PADRAO = {
   ligada: true, tema: 'escuro', cor: '#3f8f9b', icones: 'original', fonte: 'moderna',
   material: 'vidro', transparencia: 0.78, desfoque: 10, lente: 0.75, brilho: 0.7, tinta: 0.08,
-  tamanho: 52, zoom: 1.5, cantos: 0.7, espaco: 8, forma: 'solta', marcador: 'ponto', autoEsconder: false, rapidos: true, relogio: true, relogioFormato: '24',
+  tamanho: 52, zoom: 1.5, cantos: 0.7, espaco: 8, forma: 'solta', marcador: 'ponto', esconder: true, rapidos: true, relogio: true, relogioFormato: '24',
   volume: true, volumeLugar: 'topo', menuColunas: 6, menuNomes: true,
   mesaLimpa: false, temaWindows: false, fixos: null, notas: '',
   widgets: { relogio: { on: false }, calendario: { on: false }, sistema: { on: false }, notas: { on: false } },
@@ -73,9 +73,11 @@ const sugerirFixos = (apps) => COMUNS.map((re) => apps.find((a) => re.test(a.nom
 const cobre = (r, d) => r.x < d.x + d.width && r.x + r.width > d.x && r.y < d.y + d.height && r.y + r.height > d.y;
 const cobreTudo = (r, t) => r.x <= t.x && r.y <= t.y && r.x + r.width >= t.x + t.width && r.y + r.height >= t.y + t.height;
 // Jogos e vídeos em tela cheia sempre escondem a dock. Janela maximizada não conta como tela cheia.
-function deveEsconder({ foco, tela, dock, autoEsconder }) {
-  if (!foco || foco.mesa) return false;
+function deveEsconder({ foco, tela, dock, esconder }) {
+  if (!foco) return false;
+  // atras: há uma janela maximizada na tela, mesmo que o foco esteja em outra.
+  if (foco.mesa) return esconder && foco.atras ? 'auto' : false;
   if (!foco.maximizada && cobreTudo(foco.ret, tela)) return 'total';
-  return autoEsconder && cobre(foco.ret, dock) ? 'auto' : false;
+  return esconder && (foco.atras || cobre(foco.ret, dock)) ? 'auto' : false;
 }
 module.exports = { limparConfig, montarDock, acharApp, acaoDoClique, sugerirFixos, deveEsconder };
