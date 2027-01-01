@@ -1,4 +1,4 @@
-#topo { height: 100%; display: flex; align-items: center; padding: 0 8px; background: var(--painel); font-size: 13.5px; }
+#topo { height: 30px; display: flex; align-items: center; padding: 0 8px; background: var(--painel); font-size: 13.5px; }
 #topo.vidro { box-shadow: none !important; }
 #topo button { height: 24px; padding: 0 10px; border-radius: 6px; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 500; }
 #topo button.aberto, #topo button:active { background: var(--campo); }
