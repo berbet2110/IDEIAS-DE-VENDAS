@@ -11,7 +11,7 @@ function logo() {
 }
 const abrir = (nome, b, passando) => { const r = b.getBoundingClientRect(); orla.mandar('suspenso', { nome, x: r.left, fim: r.right, passando }); };
 // Com um menu aberto, passar o mouse para o lado troca de menu, como no Mac.
-const titulo = (nome, rotulo, classe, ...dentro) => { const b = el('button', { class: classe, 'data-n': nome, role: 'menuitem', 'aria-haspopup': 'true', 'aria-label': rotulo, onmousedown: () => abrir(nome, b), onmouseenter: () => { if (aberto && aberto !== nome) abrir(nome, b, true); } }, ...dentro); return b; };
+const titulo = (nome, rotulo, classe, ...dentro) => { const b = el('button', { class: classe, 'data-n': nome, role: 'menuitem', 'aria-haspopup': 'true', 'aria-label': rotulo, onclick: () => abrir(nome, b), onmouseenter: () => { if (aberto && aberto !== nome) abrir(nome, b, true); } }, ...dentro); return b; };
 const marcar = () => topo.querySelectorAll('button').forEach((b) => b.classList.toggle('aberto', !!aberto && b.dataset.n === aberto));
 function texto() {
   const c = e.config, d = new Date();

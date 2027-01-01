@@ -37,7 +37,7 @@ const cena = process.argv[3] || 'trava';
     const noSuspenso = async (t) => { const [x, y] = await perguntar('suspenso', `(() => { const r = [...document.querySelectorAll('.it')].find(b => b.textContent.startsWith('${t}')).getBoundingClientRect(); return [Math.round(screenX + r.x + 40), Math.round(screenY + r.y + 14)]; })()`); mouse('clicar', x, y); await dormir(1200); };
     // Barra de cima
     await noTopo('orla'); ver('barra de cima: o ícone da Orla abre o menu', await perguntar('suspenso', 'document.hasFocus()'), await perguntar('suspenso', 'document.body.innerText.slice(0, 90)'));
-    await noTopo('orla'); ver('barra de cima: outro clique fecha', !(await perguntar('suspenso', 'document.hasFocus()')));
+    await noTopo('orla'); ver('barra de cima: outro clique fecha', !(await perguntar('suspenso', 'document.hasFocus()')), await perguntar('topo', `document.querySelector('.aberto')?.dataset.n || 'nenhum'`));
     ver('barra de cima: relógio', /\d\d:\d\d/.test(await perguntar('topo', `document.getElementById('hora').textContent`)), await perguntar('topo', 'document.body.innerText'));
     const txt = path.join(require('os').tmpdir(), 'orla.txt'); require('fs').writeFileSync(txt, 'texto da orla'); ps('Set-Clipboard -Value vazio');
     spawn('notepad.exe', [txt], { detached: true, stdio: 'ignore' }).unref(); await dormir(3500);
@@ -52,7 +52,7 @@ const cena = process.argv[3] || 'trava';
     await rodada('placa de vídeo reiniciou');
     await perguntar('dock', `setTimeout(() => { for (;;); }, 50); 1`); passo('tela da dock travada'); await dormir(36000);
     await rodada('a tela da dock travou');
-    const ajudante = () => ps("(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'ajudante.ps1' }).ProcessId");
+    const ajudante = () => ps("(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'ajudante.ps1' -and $_.ProcessId -ne $PID }).ProcessId");
     const velho = ajudante(); mouse('pausar', 0, 0, velho); passo('ajudante travado', velho); await dormir(45000);
     const novo = ajudante(); ver('ajudante travado foi trocado', !!novo && novo !== velho, [velho, novo]);
   }

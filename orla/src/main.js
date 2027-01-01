@@ -4,6 +4,14 @@ const os = require('os');
 const path = require('path');
 const L = require('./logica');
 
+// Um erro inesperado não pode congelar a dock: sem isto, o Electron abre uma janela de erro que para tudo.
+let errosGuardados = 0;
+const anotarErro = (e) => {
+  const t = new Date().toISOString() + ' ' + (e?.stack || e); console.error('ERRO DA ORLA', t);
+  if (errosGuardados++ < 50) try { fs.appendFileSync(path.join(app.getPath('userData'), 'erros.txt'), t + '\n'); } catch {}
+};
+process.on('uncaughtException', anotarErro); process.on('unhandledRejection', anotarErro);
+
 // O vidro desenha o papel de parede atrás dele: aceleração de vídeo deixa isso leve.
 const TELAS = path.join(__dirname, '..', 'telas');
 const win = process.platform === 'win32';
@@ -21,7 +29,7 @@ const nova = (nome, op) => {
   const w = new BrowserWindow({ show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, skipTaskbar: true, hasShadow: false, fullscreenable: false, title: 'Orla', icon: path.join(TELAS, 'icone.png'), ...op,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false } });
   w.loadFile(path.join(TELAS, nome + '.html'), op.query ? { query: op.query } : undefined);
-  const pos = () => !w.isDestroyed() && w.webContents.send('orla', 'lugar', w.getContentBounds());
+  const pos = () => viva(w) && w.webContents.send('orla', 'lugar', w.getContentBounds());
   w.on('move', pos); w.on('resize', pos); w.on('show', pos); w.webContents.on('did-finish-load', pos);
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   w.webContents.on('render-process-gone', () => setTimeout(() => !saindo && !w.isDestroyed() && w.reload(), 1000));
@@ -32,8 +40,9 @@ const nova = (nome, op) => {
 // Sem travar o app enquanto o aviso está aberto.
 const avisar = (t) => dialog.showMessageBox({ type: 'warning', title: 'Orla', message: t });
 let papel = null, silencioAte = 0; // sem aviso de volume enquanto a pessoa mexe no controle da barra
-const enviarPapel = (w) => papel && w && !w.isDestroyed() && w.webContents.send('orla', 'papel', papel);
-const enviar = (w) => w && !w.isDestroyed() && w.webContents.send('orla', 'estado', { ...estado, config, login });
+const enviarPapel = (w) => papel && viva(w) && w.webContents.send('orla', 'papel', papel);
+const viva = (w) => w && !w.isDestroyed() && w.webContents && !w.webContents.isDestroyed();
+const enviar = (w) => viva(w) && w.webContents.send('orla', 'estado', { ...estado, config, login });
 const telas = () => [dock, topo, suspenso, menu, volume, ajustes, ...Object.values(widgets)];
 // Junta mudanças seguidas e só avisa as telas quando algo mudou de verdade.
 const difundir = () => { difusao ??= setTimeout(() => { difusao = null; const s = JSON.stringify([estado, config, login]); if (s !== ultimoEstado) { ultimoEstado = s; telas().forEach(enviar); } }, 15); };
@@ -253,7 +262,7 @@ function vigiarTelas() {
   const agora = Date.now(), dormiu = agora - tiqueVigia > 15000; tiqueVigia = agora;
   if (dormiu) { semResposta.clear(); return; }
   for (const w of telas()) {
-    if (!w || w.isDestroyed() || w.webContents.isLoading()) continue;
+    if (!viva(w) || w.webContents.isLoading()) continue;
     const n = semResposta.get(w.webContents.id) || 0;
     if (n >= 4) { semResposta.delete(w.webContents.id); w.webContents.forcefullyCrashRenderer(); continue; } // o aviso de queda recarrega a tela
     semResposta.set(w.webContents.id, n + 1); w.webContents.send('orla', 'ping');
@@ -267,7 +276,7 @@ function voltar() {
     if (saindo) return;
     fecharSuspenso(); mouseDentro = false; arrastando = false; dock.setIgnoreMouseEvents(true);
     dock.setAlwaysOnTop(true, 'pop-up-menu'); topo.setAlwaysOnTop(true, 'pop-up-menu');
-    aplicar(); telas().forEach((w) => w && !w.isDestroyed() && w.webContents.send('orla', 'refazer'));
+    aplicar(); telas().forEach((w) => viva(w) && w.webContents.send('orla', 'refazer'));
   }, ms));
 }
 function menuDoItem(chave) {
