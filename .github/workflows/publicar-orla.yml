@@ -24,7 +24,7 @@ jobs:
           [ "${a#* }" = "success Orla" ] || { echo "A execução precisa ser da Orla e ter passado: $a"; exit 1; }
           gh run download "$EXECUCAO" -n Orla-Windows -D arquivos
           cat > notas.md <<'N'
-          Versão de teste da Orla: dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável, para Windows 10 e 11.
+          Versão de teste da Orla: barra de cima, dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável, para Windows 10 e 11.
 
           Baixe o `Orla-Instalador.exe`. O Windows pode avisar que o app não é reconhecido, porque ele ainda não tem assinatura digital.
 
