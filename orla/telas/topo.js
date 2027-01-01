@@ -2,6 +2,8 @@ import { $, el, ui, tema, vidroDaJanela } from './comum.js';
 const topo = $('topo');
 // Mais discreto que o vidro da dock: uma barra larga não deve ter borda curva nem brilho forte.
 vidroDaJanela(topo, (c) => ({ ...c, lente: 0, brilho: c.brilho * .12, desfoque: Math.max(18, c.desfoque) }));
+// O Windows pode fechar o menu já no apertar do botão; sem lembrar disso, o soltar abriria de novo.
+let ultimo = null, fechouEm = 0, soFechar = false;
 let e, aberto = null, assinatura = '';
 
 function logo() {
@@ -11,7 +13,7 @@ function logo() {
 }
 const abrir = (nome, b, passando) => { const r = b.getBoundingClientRect(); orla.mandar('suspenso', { nome, x: r.left, fim: r.right, passando }); };
 // Com um menu aberto, passar o mouse para o lado troca de menu, como no Mac.
-const titulo = (nome, rotulo, classe, ...dentro) => { const b = el('button', { class: classe, 'data-n': nome, role: 'menuitem', 'aria-haspopup': 'true', 'aria-label': rotulo, onclick: () => abrir(nome, b), onmouseenter: () => { if (aberto && aberto !== nome) abrir(nome, b, true); } }, ...dentro); return b; };
+const titulo = (nome, rotulo, classe, ...dentro) => { const b = el('button', { class: classe, 'data-n': nome, role: 'menuitem', 'aria-haspopup': 'true', 'aria-label': rotulo, onmousedown: () => { soFechar = aberto === nome || (ultimo === nome && Date.now() - fechouEm < 300); }, onclick: () => { if (soFechar) { soFechar = false; orla.mandar('fecharSuspenso'); } else abrir(nome, b); }, onmouseenter: () => { if (aberto && aberto !== nome) abrir(nome, b, true); } }, ...dentro); return b; };
 const marcar = () => topo.querySelectorAll('button').forEach((b) => b.classList.toggle('aberto', !!aberto && b.dataset.n === aberto));
 function texto() {
   const c = e.config, d = new Date();
@@ -37,4 +39,4 @@ function pintar() {
 }
 setInterval(() => { const h = $('hora'); if (h) { const t = texto(); if (h.textContent !== t) h.textContent = t; } }, 500);
 topo.oncontextmenu = (ev) => { ev.preventDefault(); orla.mandar('menuItem', null); };
-orla.ouvir((t, d) => { if (t === 'estado') { e = d; pintar(); } if (t === 'aberto') { aberto = d; marcar(); } });
+orla.ouvir((t, d) => { if (t === 'estado') { e = d; pintar(); } if (t === 'aberto') { if (aberto && !d) { ultimo = aberto; fechouEm = Date.now(); } aberto = d; marcar(); } });
