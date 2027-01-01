@@ -1,5 +1,5 @@
 // Clica de verdade na dock: abertura normal, depois de travar e aberta antes da área de trabalho, como ao ligar o PC.
-// Uso: node cliques-no-windows.js Orla.exe [trava|ligar|volta]
+// Uso: node cliques-no-windows.js Orla.exe [trava|ligar|topo|volta]
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,19 +31,22 @@ const cena = process.argv[3] || 'trava';
   await rodada('ao abrir');
   if (cena === 'trava') { passo('trava'); mouse('travar', 0, 0, p.pid); passo('destrava'); await dormir(3000); await rodada('depois de travar'); }
   else if (cena === 'ligar') { const b = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'espiao.ps1')], { encoding: 'utf8' })); ver('a barra do Windows continua escondida', !b.visivel, b); }
-  if (cena === 'volta') {
-    const ps = (c) => execFileSync('powershell.exe', ['-NoProfile', '-Command', c], { encoding: 'utf8' }).trim();
+  const ps = (c) => execFileSync('powershell.exe', ['-NoProfile', '-Command', c], { encoding: 'utf8' }).trim();
+  if (cena === 'topo') {
     const noTopo = async (n) => { const [x, y] = await perguntar('topo', `(() => { const r = document.querySelector('[data-n="${n}"]').getBoundingClientRect(); return [Math.round(screenX + r.x + r.width / 2), Math.round(screenY + r.y + r.height / 2)]; })()`); mouse('clicar', x, y); await dormir(900); };
     const noSuspenso = async (t) => { const [x, y] = await perguntar('suspenso', `(() => { const r = [...document.querySelectorAll('.it')].find(b => b.textContent.startsWith('${t}')).getBoundingClientRect(); return [Math.round(screenX + r.x + 40), Math.round(screenY + r.y + 14)]; })()`); mouse('clicar', x, y); await dormir(1200); };
-    // Barra de cima
+    await perguntar('topo', `window.log = []; for (const t of ['mousedown', 'mouseup', 'click', 'mouseleave', 'blur']) addEventListener(t, (ev) => log.push(t + ' ' + (ev.target.closest?.('button')?.dataset.n || '-') + ' ' + Math.round(performance.now())), true); orla.ouvir((t, d) => t === 'aberto' && log.push('aberto=' + d + ' ' + Math.round(performance.now()))); 1`);
     await noTopo('orla'); ver('barra de cima: o ícone da Orla abre o menu', await perguntar('suspenso', 'document.hasFocus()'), await perguntar('suspenso', 'document.body.innerText.slice(0, 90)'));
     await noTopo('orla'); ver('barra de cima: outro clique fecha', !(await perguntar('suspenso', 'document.hasFocus()')), await perguntar('topo', `document.querySelector('.aberto')?.dataset.n || 'nenhum'`));
+    passo('eventos', await perguntar('topo', 'log.join(" | ")'));
     ver('barra de cima: relógio', /\d\d:\d\d/.test(await perguntar('topo', `document.getElementById('hora').textContent`)), await perguntar('topo', 'document.body.innerText'));
     const txt = path.join(require('os').tmpdir(), 'orla.txt'); require('fs').writeFileSync(txt, 'texto da orla'); ps('Set-Clipboard -Value vazio');
     spawn('notepad.exe', [txt], { detached: true, stdio: 'ignore' }).unref(); await dormir(3500);
     await noTopo('editar'); await noSuspenso('Selecionar tudo'); await noTopo('editar'); await noSuspenso('Copiar');
     ver('menu Editar age no app aberto', ps('Get-Clipboard') === 'texto da orla', [await perguntar('topo', `document.querySelector('.app').innerText`), ps('Get-Clipboard')]);
     ps('Stop-Process -Name notepad -Force'); await dormir(1000);
+  }
+  if (cena === 'volta') {
     // Derruba cada parte e confere se volta sozinha.
     ps('Stop-Process -Name explorer -Force'); await dormir(6000); ps('if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }'); await dormir(6000);
     await rodada('Explorer reiniciou');

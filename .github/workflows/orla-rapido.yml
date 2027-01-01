@@ -1,0 +1,19 @@
+name: Orla rápido
+# Só uma cena, para investigar sem esperar todos os testes.
+on:
+  workflow_dispatch:
+    inputs:
+      cena: { description: "trava, ligar, topo ou volta", required: true, default: topo }
+permissions:
+  contents: read
+jobs:
+  cena:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults: { run: { working-directory: orla } }
+    env: { CENA: "${{ inputs.cena }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npx electron-builder --win --dir --publish never
+      - run: $p = Start-Process dist/win-unpacked/Orla.exe -PassThru; Start-Sleep 25; taskkill /f /im Orla.exe; Start-Sleep 4; node test/cliques-no-windows.js dist/win-unpacked/Orla.exe $env:CENA
+        timeout-minutes: 6
