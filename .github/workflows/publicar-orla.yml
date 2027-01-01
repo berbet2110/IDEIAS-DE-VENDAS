@@ -22,6 +22,9 @@ jobs:
           set -e
           a=$(gh run view "$EXECUCAO" --json headSha,conclusion,workflowName -q '.headSha+" "+.conclusion+" "+.workflowName')
           [ "${a#* }" = "success Orla" ] || { echo "A execução precisa ser da Orla e ter passado: $a"; exit 1; }
+          # Marca a versão no ponto atual, desde que o app seja idêntico ao que foi testado.
+          mudou=$(gh api "repos/$GH_REPO/compare/${a%% *}...$GITHUB_SHA" -q '.files[].filename | select(startswith("orla/") and (endswith(".md") | not))')
+          [ -z "$mudou" ] || { echo "O app mudou depois do teste: $mudou"; exit 1; }
           gh run download "$EXECUCAO" -n Orla-Windows -D arquivos
           cat > notas.md <<'N'
           Versão de teste da Orla: barra de cima, dock, menu iniciar, volume, widgets e papéis de parede com vidro líquido ajustável, para Windows 10 e 11.
@@ -31,4 +34,4 @@ jobs:
           A barra original só fica escondida enquanto a Orla está aberta. Antes de desinstalar, volte o papel de parede e o tema nos ajustes e feche a Orla.
           N
           # latest=false: os links "releases/latest" do README são do Palma.
-          gh release create "orla-$VERSAO" arquivos/* --target "${a%% *}" --title "Orla $VERSAO" --notes-file notas.md --latest=false
+          gh release create "orla-$VERSAO" arquivos/* --target "$GITHUB_SHA" --title "Orla $VERSAO" --notes-file notas.md --latest=false
