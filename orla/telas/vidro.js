@@ -27,6 +27,7 @@ void main(){
   gl_FragColor = vec4(clamp(c, 0., 1.) * a, a);
 }`;
 
+let versao = 0;
 let gl, u = {}, img, texturas = new Map(), falhou = false;
 const paineis = new Set();
 function preparar() {
@@ -39,7 +40,7 @@ function preparar() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'p'), 2, gl.FLOAT, false, 0, 0);
   for (const n of ['nitido', 'fosco', 'tam', 'pos', 'tela', 'raio', 'dpr', 'lente', 'brilho', 'transp', 'nevoa', 'claro', 'cor']) u[n] = gl.getUniformLocation(pr, n);
-  gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; texturas.clear(); setTimeout(redesenhar, 300); });
+  gl.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; texturas.clear(); setTimeout(refazer, 300); setTimeout(refazer, 2000); });
 }
 function textura(fonte) {
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, fonte);
@@ -58,28 +59,33 @@ function fosca(px) {
 }
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 export const redesenhar = () => { for (const f of [...paineis]) f(); };
-export function trocarPapel(url) { const i = new Image(); i.onload = () => { img = i; if (gl) for (const t of texturas.values()) gl.deleteTexture(t); texturas.clear(); redesenhar(); }; i.src = url; }
+/* Depois de suspender ou de a placa de vídeo reiniciar, os desenhos somem e precisam ser refeitos. */
+export const refazer = () => { versao++; falhou = false; redesenhar(); };
+export function trocarPapel(url) { const i = new Image(); i.onload = () => { img = i; versao++; if (gl) for (const t of texturas.values()) gl.deleteTexture(t); texturas.clear(); redesenhar(); }; i.src = url; }
 
 /* lugar() devolve { cfg, x, y, w, h }: onde a janela está na tela e o tamanho da tela. */
 export function vidro(painel, lugar) {
   const tela = document.createElement('canvas'); tela.className = 'fv'; tela.setAttribute('aria-hidden', 'true');
-  let visto = false;
+  let visto = false, feito = '';
   const f = () => {
     if (!painel.isConnected) { if (visto) { paineis.delete(f); obs.disconnect(); } return; }
     visto = true;
     const d = lugar(), on = !!(d && img && d.cfg.material === 'vidro');
     if (on) preparar();
     painel.classList.toggle('vidro', on && !falhou);
-    if (!on || falhou) { tela.remove(); return; }
+    if (!on || falhou) { tela.remove(); feito = ''; return; }
     if (!tela.isConnected) painel.prepend(tela);
     const r = painel.getBoundingClientRect(), k = devicePixelRatio, W = Math.round(r.width * k), H = Math.round(r.height * k), c = d.cfg;
     if (!W || !H) return;
+    const canto = getComputedStyle(painel).borderTopLeftRadius, chave = [versao, W, H, r.left, r.top, d.x, d.y, d.w, d.h, canto, c.desfoque, c.lente, c.brilho, c.transparencia, c.tinta, c.cor, c.tema].join();
+    if (chave === feito) return;
+    feito = chave;
     if (gl.canvas.width < W || gl.canvas.height < H) { gl.canvas.width = Math.max(gl.canvas.width, W); gl.canvas.height = Math.max(gl.canvas.height, H); }
     gl.viewport(0, 0, W, H);
     const nitida = fosca(0), turva = fosca(Math.max(1, c.desfoque));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, nitida); gl.uniform1i(u.nitido, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, turva); gl.uniform1i(u.fosco, 1); gl.activeTexture(gl.TEXTURE0);
-    const escala = d.w / screen.width, raio = Math.min(parseFloat(getComputedStyle(painel).borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+    const escala = d.w / screen.width, raio = Math.min(parseFloat(canto) || 0, r.width / 2, r.height / 2);
     gl.uniform2f(u.tam, W / k, H / k); gl.uniform2f(u.pos, d.x + r.left, d.y + r.top); gl.uniform2f(u.tela, d.w, d.h);
     const base = c.tema === 'claro' ? [.98, .99, .99] : [.06, .08, .09], cor = rgb(c.cor);
     for (const [n, v] of [['raio', raio], ['dpr', k], ['lente', c.lente * Math.max(.5, Math.min(1, escala * 1.6))], ['brilho', c.brilho], ['transp', c.transparencia], ['nevoa', c.desfoque ? 1 : 0], ['claro', c.tema === 'claro' ? 1 : 0]]) gl.uniform1f(u[n], v);
@@ -92,10 +98,10 @@ export function vidro(painel, lugar) {
   return f;
 }
 /* Vidro de uma janela da Orla, que acompanha a posição dela na tela. */
-export function vidroDaJanela(painel) {
+export function vidroDaJanela(painel, ajuste = (c) => c) {
   let e, l;
-  const f = vidro(painel, () => e?.tela && l && { cfg: e.config, x: l.x - e.tela.x, y: l.y - e.tela.y, w: e.tela.width, h: e.tela.height });
+  const f = vidro(painel, () => e?.tela && l && { cfg: ajuste(e.config), x: l.x - e.tela.x, y: l.y - e.tela.y, w: e.tela.width, h: e.tela.height });
   orla.ouvir((t, d) => { if (t === 'estado') e = d; else if (t === 'lugar') l = d; else return; setTimeout(f); }); // depois que a tela aplicou cantos e tamanho
   return f;
 }
-orla.ouvir((t, d) => { if (t === 'papel') trocarPapel(d); });
+orla.ouvir((t, d) => { if (t === 'papel') trocarPapel(d); if (t === 'refazer') refazer(); if (t === 'ping') orla.mandar('pong'); });

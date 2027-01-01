@@ -14,5 +14,6 @@ public static class M {
 switch ($Fazer) {
   'ir' { [M]::Ir($X, $Y) }
   'clicar' { [M]::Clicar($X, $Y) }
+  'pausar' { $p = Get-Process -Id $Id; [void][M]::NtSuspendProcess($p.Handle) }
   'travar' { $p = Get-Process -Id $Id; [void][M]::NtSuspendProcess($p.Handle); $f = (Get-Date).AddSeconds(18); $i = 0; while ((Get-Date) -lt $f) { $i++; [M]::Ir(200 + $i % 100, 200); Start-Sleep -Milliseconds 100 }; if ([M]::NtResumeProcess($p.Handle) -ne 0) { throw 'nao destravou' } }
 }

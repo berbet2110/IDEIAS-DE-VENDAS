@@ -23,6 +23,8 @@ class Windows extends EventEmitter {
     // ele sobrevive o bastante para perceber que a Orla fechou e devolver a barra.
     const linha = [PS, ...ARGS, path.join(__dirname, 'win', 'ajudante.ps1'), '-Dono', String(process.pid)].map((x) => `"${x}"`).join(' ');
     const p = (this.ps = spawn(path.join(SYS, 'System32', 'cmd.exe'), ['/d', '/s', '/c', `"${linha}"`], { windowsHide: true, windowsVerbatimArguments: true }));
+    const nasceu = Date.now(); this.pid = null;
+    this.ultima = nasceu + 90000; // com o PC ligando, compilar o ajudante pode demorar
     let resto = '', erro = '';
     p.stdout.setEncoding('utf8');
     p.stdout.on('data', (d) => { const l = (resto + d).split(/\r?\n/); resto = l.pop(); l.filter(Boolean).forEach((x) => this.linha(x)); });
@@ -31,25 +33,44 @@ class Windows extends EventEmitter {
     p.on('error', (e) => (erro = e.message));
     p.on('close', () => {
       if (this.parado) return;
-      if (this.quedas++ < 3) setTimeout(() => !this.parado && this.iniciar(), 1500);
-      else this.emit('falha', 'A ligação com o Windows parou. Feche e abra a Orla. ' + erro);
+      if (Date.now() - nasceu > 60000) this.quedas = 0;
+      // Nunca desiste: se falhar várias vezes, avisa uma vez e tenta com mais calma.
+      if (++this.quedas === 4) this.emit('falha', 'A ligação com o Windows falhou. A Orla vai continuar tentando. ' + erro);
+      setTimeout(() => !this.parado && this.iniciar(), this.quedas < 4 ? 1500 : 30000);
     });
     if (this.ultimaBarra) this.mandar(this.ultimaBarra);
     if (this.ultimaMesa) this.mandar(this.ultimaMesa);
     this.mandar('qualpapel');
+    this.vigia ??= setInterval(() => this.vigiar(), 5000);
+  }
+  // Se o ajudante parar de dar sinal, derruba e abre outro. Um salto no relógio é o PC que dormiu, não uma trava.
+  vigiar() {
+    const agora = Date.now(), dormiu = agora - (this.tique || agora) > 15000; this.tique = agora;
+    if (dormiu) this.conferir(); else if (agora - this.ultima > 20000) this.derrubar();
+  }
+  conferir() {
+    if (this.parado || Date.now() < this.ultima - 1000) return;
+    const p = this.ps, antes = this.linhas; this.mandar('oi');
+    setTimeout(() => { if (!this.parado && p === this.ps && antes === this.linhas) this.derrubar(); }, 6000);
+  }
+  derrubar() {
+    this.ultima = Date.now() + 90000;
+    execFile(path.join(SYS, 'System32', 'taskkill.exe'), ['/f', '/t', '/pid', String(this.ps.pid)], { windowsHide: true }, () => {});
   }
   linha(l) {
     const [tipo, ...v] = l.split('\t');
+    this.ultima = Date.now(); this.linhas = (this.linhas || 0) + 1;
+    if (tipo === 'aparelho') this.emit('aparelho', { bateria: v[0] === '' ? null : Number(v[0]), carregando: v[1] === '1', rede: v[2] });
     if (tipo === 'pid') this.pid = Number(v[0]);
     if (tipo === 'volume') this.emit('volume', { volume: Number(v[0]), mudo: v[1] === '1' });
-    if (tipo === 'foco') { const [h, x, y, r, b, max, mesa, atras] = v.map(Number); this.emit('foco', { h, ret: { x, y, width: r - x, height: b - y }, maximizada: !!max, mesa: !!mesa, atras: !!atras }); }
+    if (tipo === 'foco') { const [h, x, y, r, b, max, mesa, atras, cheia] = v.map(Number); this.emit('foco', { h, ret: { x, y, width: r - x, height: b - y }, maximizada: !!max, mesa: !!mesa, atras: !!atras, cheia: !!cheia }); }
     if (tipo === 'janelas') this.emit('janelas', v.filter(Boolean).map((j) => { const [h, exe, aumid, titulo] = j.split('|'); return { h: Number(h), exe: txt(exe), aumid: txt(aumid), titulo: txt(titulo) }; }));
     if (tipo === 'papel') this.emit('papel', txt(v[0]));
     if (tipo === 'barra') this.emit('barra', v[0] === '1');
   }
   mandar(l) { if (this.ps?.stdin.writable) this.ps.stdin.write(l + '\n'); }
-  // reserva: altura em pixels que janelas maximizadas devem respeitar.
-  barra(visivel, reserva = 0) { this.ultimaBarra = visivel ? 'barra mostrar' : 'barra esconder ' + Math.round(reserva); this.mandar(this.ultimaBarra); }
+  // reserva e topo: alturas em pixels, embaixo e em cima, que janelas maximizadas devem respeitar.
+  barra(visivel, reserva = 0, topo = 0) { this.ultimaBarra = visivel ? 'barra mostrar' : 'barra esconder ' + Math.round(reserva) + ' ' + Math.round(topo); this.mandar(this.ultimaBarra); }
   mesa(limpa) { this.ultimaMesa = limpa ? 'mesa limpa' : 'mesa normal'; this.mandar(this.ultimaMesa); }
   papel(arquivo) { this.mandar('papel ' + Buffer.from(arquivo).toString('base64')); }
   tema(t) { this.mandar('tema ' + t); }
@@ -61,6 +82,11 @@ class Windows extends EventEmitter {
   }
   focar(h) { this.mandar('focar ' + h); }
   minimizar(h) { this.mandar('minimizar ' + h); }
+  maximizar(h) { this.mandar('maximizar ' + h); }
+  atalho(h, letra) { this.mandar(`atalho ${h} ${letra}`); }
+  lado(h, qual) { this.mandar(`lado ${h} ${qual}`); }
+  verMesa() { this.mandar('vermesa'); }
+  lugar(nome) { return this.rodar('explorer.exe', ['shell:' + nome]); }
   fechar(h) { this.mandar('fechar ' + h); }
   volume(v) { this.mandar('volume ' + v.toFixed(3)); }
   mudo() { this.mandar('mudo'); }
@@ -89,6 +115,6 @@ class Windows extends EventEmitter {
     }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   }
   // Fechar a entrada faz o ajudante devolver a barra e sair sozinho.
-  parar() { this.parado = true; return new Promise((ok) => { if (!this.ps || this.ps.exitCode !== null) return ok(); this.ps.once('close', ok); this.ps.stdin.end(); setTimeout(ok, 3000); }); }
+  parar() { this.parado = true; clearInterval(this.vigia); return new Promise((ok) => { if (!this.ps || this.ps.exitCode !== null) return ok(); this.ps.once('close', ok); this.ps.stdin.end(); setTimeout(ok, 3000); }); }
 }
 module.exports = { Windows };

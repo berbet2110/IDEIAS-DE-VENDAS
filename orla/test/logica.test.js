@@ -34,6 +34,7 @@ test('some em tela cheia, mas não com janela maximizada', () => {
   assert.equal(r({ ret: pequena, atras: true }, true), 'auto');
   assert.equal(r({ ret: tela, mesa: true, atras: true }, true), 'auto');
   assert.equal(r({ ret: pequena, atras: true }), false);
+  assert.equal(r({ ret: pequena, cheia: true }), 'total');
   assert.equal(L.limparConfig({ autoEsconder: false }).esconder, true);
 });
 test('configuração inválida volta ao padrão', () => {

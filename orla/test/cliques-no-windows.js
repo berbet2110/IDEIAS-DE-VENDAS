@@ -1,5 +1,5 @@
 // Clica de verdade na dock: abertura normal, depois de travar e aberta antes da área de trabalho, como ao ligar o PC.
-// Uso: node cliques-no-windows.js Orla.exe [trava|ligar]
+// Uso: node cliques-no-windows.js Orla.exe [trava|ligar|volta]
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,7 +16,7 @@ const cena = process.argv[3] || 'trava';
   }
   const p = spawn(path.resolve(process.argv[2]), ['--remote-debugging-port=9334'], { stdio: 'inherit' });
   let telas = [];
-  for (let i = 0; i < 30 && telas.length < 3; i++) { await dormir(1000); try { telas = (await (await fetch('http://127.0.0.1:9334/json')).json()).filter((t) => t.type === 'page'); } catch {} }
+  for (let i = 0; i < 30 && telas.length < 5; i++) { await dormir(1000); try { telas = (await (await fetch('http://127.0.0.1:9334/json')).json()).filter((t) => t.type === 'page'); } catch {} }
   const perguntar = (tela, js) => new Promise((ok, nao) => { setTimeout(() => nao(new Error('sem resposta: ' + tela + ' ' + js.slice(0, 40))), 10000).unref(); const w = new WebSocket(telas.find((t) => t.url.includes(tela)).webSocketDebuggerUrl); w.onopen = () => w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: js, returnByValue: true } })); w.onmessage = (m) => { ok(JSON.parse(m.data).result.result.value); w.close(); }; });
   await dormir(cena === 'ligar' ? 25000 : 9000); passo('começa');
   const botao = (n) => perguntar('dock', `(() => { const r = [...document.querySelectorAll('.b')].find(b => b.getAttribute('aria-label') === ${JSON.stringify(n)}).getBoundingClientRect(); return [Math.round(screenX + r.x + r.width / 2), Math.round(screenY + r.y + r.height / 2)]; })()`);
@@ -30,7 +30,32 @@ const cena = process.argv[3] || 'trava';
   };
   await rodada('ao abrir');
   if (cena === 'trava') { passo('trava'); mouse('travar', 0, 0, p.pid); passo('destrava'); await dormir(3000); await rodada('depois de travar'); }
-  else { const b = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'espiao.ps1')], { encoding: 'utf8' })); ver('a barra do Windows continua escondida', !b.visivel, b); }
+  else if (cena === 'ligar') { const b = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'espiao.ps1')], { encoding: 'utf8' })); ver('a barra do Windows continua escondida', !b.visivel, b); }
+  if (cena === 'volta') {
+    const ps = (c) => execFileSync('powershell.exe', ['-NoProfile', '-Command', c], { encoding: 'utf8' }).trim();
+    const noTopo = async (n) => { const [x, y] = await perguntar('topo', `(() => { const r = document.querySelector('[data-n="${n}"]').getBoundingClientRect(); return [Math.round(screenX + r.x + r.width / 2), Math.round(screenY + r.y + r.height / 2)]; })()`); mouse('clicar', x, y); await dormir(900); };
+    const noSuspenso = async (t) => { const [x, y] = await perguntar('suspenso', `(() => { const r = [...document.querySelectorAll('.it')].find(b => b.textContent.startsWith('${t}')).getBoundingClientRect(); return [Math.round(screenX + r.x + 40), Math.round(screenY + r.y + 14)]; })()`); mouse('clicar', x, y); await dormir(1200); };
+    // Barra de cima
+    await noTopo('orla'); ver('barra de cima: o ícone da Orla abre o menu', await perguntar('suspenso', 'document.hasFocus()'), await perguntar('suspenso', 'document.body.innerText.slice(0, 90)'));
+    await noTopo('orla'); ver('barra de cima: outro clique fecha', !(await perguntar('suspenso', 'document.hasFocus()')));
+    ver('barra de cima: relógio', /\d\d:\d\d/.test(await perguntar('topo', `document.getElementById('hora').textContent`)), await perguntar('topo', 'document.body.innerText'));
+    const txt = path.join(require('os').tmpdir(), 'orla.txt'); require('fs').writeFileSync(txt, 'texto da orla'); ps('Set-Clipboard -Value vazio');
+    spawn('notepad.exe', [txt], { detached: true, stdio: 'ignore' }).unref(); await dormir(3500);
+    await noTopo('editar'); await noSuspenso('Selecionar tudo'); await noTopo('editar'); await noSuspenso('Copiar');
+    ver('menu Editar age no app aberto', ps('Get-Clipboard') === 'texto da orla', [await perguntar('topo', `document.querySelector('.app').innerText`), ps('Get-Clipboard')]);
+    ps('Stop-Process -Name notepad -Force'); await dormir(1000);
+    // Derruba cada parte e confere se volta sozinha.
+    ps('Stop-Process -Name explorer -Force'); await dormir(6000); ps('if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }'); await dormir(6000);
+    await rodada('Explorer reiniciou');
+    execFileSync('taskkill', ['/f', '/pid', ps("(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'Orla.exe' -and $_.CommandLine -match 'gpu-process' }).ProcessId")]); await dormir(5000);
+    ver('placa de vídeo reiniciou: o vidro volta', await perguntar('dock', `(() => { const c = document.querySelector('#dock canvas'); return !!c && c.getContext('2d').getImageData(c.width / 2 | 0, 6, 1, 1).data[3] > 200; })()`));
+    await rodada('placa de vídeo reiniciou');
+    await perguntar('dock', `setTimeout(() => { for (;;); }, 50); 1`); passo('tela da dock travada'); await dormir(36000);
+    await rodada('a tela da dock travou');
+    const ajudante = () => ps("(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'powershell.exe' -and $_.CommandLine -match 'ajudante.ps1' }).ProcessId");
+    const velho = ajudante(); mouse('pausar', 0, 0, velho); passo('ajudante travado', velho); await dormir(45000);
+    const novo = ajudante(); ver('ajudante travado foi trocado', !!novo && novo !== velho, [velho, novo]);
+  }
   await clicar('File Explorer'); await dormir(4000);
   ver('o botão do Explorador abre uma janela', await perguntar('dock', `!!document.querySelector('.b.ponto[aria-label="File Explorer"]')`));
   execFileSync('taskkill', ['/f', '/im', 'Orla.exe']); await dormir(1500);

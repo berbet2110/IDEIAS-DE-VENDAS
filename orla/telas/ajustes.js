@@ -9,7 +9,7 @@ const ESTILOS = {
   'Papel': { material: 'solido', tema: 'claro', cantos: .5, forma: 'solta', icones: 'colorido', marcador: 'ponto', espaco: 10 },
   'Barra inteira': { material: 'vidro', tema: 'escuro', transparencia: .55, desfoque: 24, lente: .1, brilho: .3, tinta: .15, cantos: .3, forma: 'colada', icones: 'original', marcador: 'traco', espaco: 6 },
 };
-const ABAS = [['estilos', 'Estilos', 'estilos'], ['vidro', 'Vidro e cores', 'gota'], ['dock', 'Dock', 'dock'], ['menu', 'Menu e volume', 'apps'], ['papel', 'Papel de parede', 'papel'], ['widgets', 'Widgets', 'widgets'], ['windows', 'Windows', 'windows']];
+const ABAS = [['estilos', 'Estilos', 'estilos'], ['vidro', 'Vidro e cores', 'gota'], ['dock', 'Dock', 'dock'], ['topo', 'Barra de cima', 'topo'], ['menu', 'Menu e volume', 'apps'], ['papel', 'Papel de parede', 'papel'], ['widgets', 'Widgets', 'widgets'], ['windows', 'Windows', 'windows']];
 let e, aba = 'estilos', antes = '', arrastando = false, c;
 let papel;
 const mudar = (m) => { e.config = { ...e.config, ...m }; c = e.config; previa(); orla.mandar('config', m); };
@@ -43,7 +43,8 @@ function previa() {
   const d = mini(`mdock ${c.forma === 'colada' ? 'colada' : ''} m-${c.marcador}`, c, p, ...amostra().slice(0, 6).map((a, i) => el('span', { class: i % 2 ? '' : 'on' }, iconeApp(a, c.icones))));
   d.style.setProperty('--t', c.tamanho * .86 + 'px'); d.style.setProperty('--esp', c.espaco + 'px');
   const h = new Date();
-  p.replaceChildren(mini('mhora', c, p, h.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), el('small', {}, h.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' }))),
+  p.classList.toggle('comtopo', c.topo);
+  p.replaceChildren(...(c.topo ? [mini('mtopo', { ...c, lente: 0, brilho: c.brilho * .12 }, p, el('b', {}, 'Discord'), ...['Editar', 'Ir', 'Janela'].map((x) => el('i', {}, x)), el('span'), ui('wifi'), ui('volume'), h.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))] : []), mini('mhora', c, p, h.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), el('small', {}, h.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' }))),
     mini('mvol', c, p, ui('volume'), el('i', { class: 'n' })), d);
   vidrar();
 }
@@ -66,8 +67,12 @@ const paginas = {
     liga('Esconder a dock ao abrir um app', 'O app usa a tela inteira. Encoste o mouse embaixo da tela e a dock aparece.', 'esconder'),
     el('div', { class: 'bloco' }, el('h2', {}, 'Ícones'), el('div', { class: 'g3' }, ...[['original', 'Originais'], ['colorido', 'Coloridos'], ['mono', 'Uma cor só']].map(([k, n]) => el('button', { class: 'cartao', 'aria-pressed': String(c.icones === k), onclick: () => mudar({ icones: k }) }, el('div', {}, ...amostra().slice(0, 3).map((a) => iconeApp(a, k))), n)))),
     el('div', { class: 'g2 bloco' }, faixa('Tamanho', 'tamanho', 36, 72, 2, px), faixa('Ampliar ao passar o mouse', 'zoom', 1, 2, .1, (v) => (v === 1 ? 'Não' : v.toFixed(1).replace('.', ',') + 'x')), faixa('Espaço entre ícones', 'espaco', 2, 20, 1, px),
-      opcoes('Forma', 'forma', [['solta', 'Flutuante'], ['colada', 'Barra inteira']]), opcoes('Marca de app aberto', 'marcador', [['ponto', 'Ponto'], ['traco', 'Traço'], ['nenhum', 'Nenhuma']]), opcoes('Relógio', 'relogioFormato', [['24', '24 horas'], ['12', '12 horas']])),
-    liga('Mostrar relógio', null, 'relogio'), liga('Mostrar botão de Wi-Fi, som e bateria', null, 'rapidos')],
+      opcoes('Forma', 'forma', [['solta', 'Flutuante'], ['colada', 'Barra inteira']]), opcoes('Marca de app aberto', 'marcador', [['ponto', 'Ponto'], ['traco', 'Traço'], ['nenhum', 'Nenhuma']])),
+    ...(c.topo ? [] : [liga('Mostrar relógio', null, 'relogio'), liga('Mostrar botão de Wi-Fi, som e bateria', null, 'rapidos')])],
+  topo: () => [...titulo('Barra de cima', 'Como no Mac: menus do app à esquerda, relógio e ícones à direita.'),
+    liga('Mostrar a barra de cima', 'O relógio e o Wi-Fi saem da dock e vão para ela.', 'topo'),
+    ...(c.topo ? [liga('Esconder ao abrir um app', 'Encoste o mouse no alto da tela e ela aparece.', 'topoEsconder'), liga('Mostrar os menus Editar, Ir e Janela', null, 'topoMenus'), liga('Mostrar o dia e o mês', null, 'topoData'), liga('Mostrar os segundos', null, 'topoSegundos'), liga('Mostrar a porcentagem da bateria', 'Só aparece em notebook.', 'topoPct')] : []),
+    el('div', { class: 'g2 bloco', style: { 'margin-top': '18px' } }, ...(c.topo ? [opcoes('Ícone da Orla', 'topoIcone', [['neutro', 'Neutro'], ['cor', 'Cor principal']])] : []), opcoes('Relógio', 'relogioFormato', [['24', '24 horas'], ['12', '12 horas']]))],
   menu: () => [...titulo('Menu e volume', 'Abra o menu pelo primeiro botão da dock ou com Alt + Espaço.'),
     el('div', { class: 'g2 bloco' }, faixa('Apps por linha no menu', 'menuColunas', 4, 8, 1, String), opcoes('Onde o volume aparece', 'volumeLugar', [['topo', 'Em cima'], ['centro', 'No meio'], ['baixo', 'Embaixo']])),
     liga('Mostrar o nome dos apps no menu', null, 'menuNomes'), liga('Usar o volume novo', 'Troca o aviso do Windows quando você usa as teclas de volume.', 'volume')],

@@ -7,6 +7,7 @@ const botao = (rotulo, icone, clique, extra = {}) => el('button', { class: 'b', 
 const sistema = (n) => el('span', { class: 'ic sis' }, ui(n));
 function pintar() {
   const c = e.config;
+  const comRede = c.rapidos && !c.topo, comHora = c.relogio && !c.topo;
   tema(c);
   const nova = JSON.stringify([e.itens, c, e.config.material]);
   if (nova === assinatura || levando) return;
@@ -28,8 +29,8 @@ function pintar() {
       }
       return b;
     }),
-    el('div', { class: 'div' }), ...(c.rapidos ? [botao('Wi-Fi, som e bateria', sistema('rede'), () => orla.mandar('painel', 'rapidos'))] : []),
-    ...(c.relogio ? [el('button', { id: 'hora', 'aria-label': 'Calendário e avisos', onclick: () => orla.mandar('painel', 'avisos') })] : []));
+    comRede || comHora ? el('div', { class: 'div' }) : '', ...(comRede ? [botao('Wi-Fi, som e bateria', sistema('rede'), () => orla.mandar('painel', 'rapidos'))] : []),
+    ...(comHora ? [el('button', { id: 'hora', 'aria-label': 'Calendário e avisos', onclick: () => orla.mandar('painel', 'avisos') })] : []));
   vidrar(); hora(); animar(true); orla.mandar('largura', dock.offsetWidth);
 }
 function hora() { const h = $('hora'); if (!h) return; const d = new Date(); h.replaceChildren(d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: e.config.relogioFormato === '12' }), el('small', {}, d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' }).replace('.', ''))); }
@@ -43,9 +44,9 @@ function passo() {
   atual += (alvo - atual) * .3; if (Math.abs(alvo - atual) < .01) atual = alvo;
   const bs = [...dock.querySelectorAll('.b')], larg = base + e.config.espaco, raio = larg * 2.6;
   if (passo.x == null || ponteiro) passo.x = ponteiro?.x ?? 0;
-  const fixo = dock.querySelector('.div').offsetWidth + 16 + ($('hora')?.offsetWidth || 0), repouso = bs.length * larg + fixo + 12, x0 = innerWidth / 2 - repouso / 2 + 6;
+  const fixo = (dock.querySelector('.div') ? 17 : 0) + ($('hora')?.offsetWidth || 0), repouso = bs.length * larg + fixo + 12, x0 = innerWidth / 2 - repouso / 2 + 6;
   bs.forEach((b, i) => {
-    const centro = x0 + i * larg + larg / 2 + (e.config.rapidos && i === bs.length - 1 ? 17 : 0), d = Math.min(1, Math.abs(passo.x - centro) / raio);
+    const centro = x0 + i * larg + larg / 2 + (e.config.rapidos && !e.config.topo && i === bs.length - 1 ? 17 : 0), d = Math.min(1, Math.abs(passo.x - centro) / raio);
     b.style.setProperty('--t', base * (1 + (zoom - 1) * atual * (Math.cos(d * Math.PI) + 1) / 2) + 'px');
   });
   vidrar();

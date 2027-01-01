@@ -27,6 +27,9 @@ jobs:
       - run: node test/cliques-no-windows.js dist/win-unpacked/Orla.exe trava
         timeout-minutes: 3
         if: success() || failure()
+      - run: node test/cliques-no-windows.js dist/win-unpacked/Orla.exe volta
+        timeout-minutes: 5
+        if: success() || failure()
       - run: node test/cliques-no-windows.js dist/win-unpacked/Orla.exe ligar
         timeout-minutes: 3
         if: success() || failure()

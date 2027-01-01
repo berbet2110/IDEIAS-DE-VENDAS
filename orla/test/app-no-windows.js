@@ -25,7 +25,7 @@ const olhar = () => JSON.parse(ps('-File', path.join(__dirname, 'espiao.ps1')));
   ver('na área de trabalho a dock aparece', (await oculta()) === false);
   ps('-Command', 'Start-Process msinfo32'); await dormir(6000);
   const jan = JSON.parse(ps('-File', path.join(__dirname, 'espiao.ps1'), '-Programa', 'msinfo32'));
-  ver('o app maximizado usa a tela inteira', jan.maximizada && jan.r >= tela[0] && jan.b >= tela[1], { jan, tela });
+  ver('o app maximizado usa a tela toda abaixo da barra de cima', jan.maximizada && jan.r >= tela[0] && jan.b >= tela[1] && jan.t <= 30 && jan.t > 0, { jan, tela });
   ver('a dock some', (await oculta()) === true);
   mouse(tela[0] / 2, tela[1] - 1); await dormir(900); ver('mouse embaixo: a dock aparece', (await oculta()) === false);
   mouse(tela[0] / 2, tela[1] - 40); await dormir(1200); ver('mouse na dock: ela fica', (await oculta()) === false);

@@ -1,0 +1,13 @@
+#topo { height: 100%; display: flex; align-items: center; padding: 0 8px; background: var(--painel); font-size: 13.5px; }
+#topo.vidro { box-shadow: none !important; }
+#topo button { height: 24px; padding: 0 10px; border-radius: 6px; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 500; }
+#topo button.aberto, #topo button:active { background: var(--campo); }
+#topo .orla { padding: 0 9px; } #topo .orla svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } #topo .orla.cor { color: color-mix(in oklab, var(--cor) 72%, var(--tinta)); }
+#topo .app { font-weight: 700; max-width: 260px; } #topo .app span { overflow: hidden; text-overflow: ellipsis; }
+#topo .vao { flex: 1; }
+#topo svg.i { font-size: 17px; }
+#topo .pct, #topo .hora { font-variant-numeric: tabular-nums; }
+.pilha { position: relative; width: 25px; height: 12px; border: 1.2px solid color-mix(in oklab, var(--tinta) 60%, transparent); border-radius: 4px; padding: 1.3px; margin-right: 2px; }
+.pilha::after { content: ''; position: absolute; right: -3.6px; top: 3px; width: 1.8px; height: 3.8px; border-radius: 0 2px 2px 0; background: color-mix(in oklab, var(--tinta) 60%, transparent); }
+.pilha i { display: block; height: 100%; border-radius: 1.8px; background: var(--tinta); } .pilha.fraca i { background: #ff5148; } .pilha.carga i { background: #34c759; }
+.pilha svg.i { position: absolute; inset: 0; margin: auto; font-size: 11px !important; }

@@ -20,7 +20,7 @@ const ph = {
   proxima: 'skip-forward', anterior: 'skip-back', clipe: 'film-strip', print: 'camera', desktop: 'desktop', bloquear: 'lock-simple',
   tarefas: 'pulse', casa: 'house', jogo: 'game-controller', busca: 'magnifying-glass', mais: 'plus', check: 'check',
   fechar: 'x', celular: 'device-mobile', lixo: 'trash', sol: 'sun', lua: 'moon', janela: 'app-window', auto: 'arrows-clockwise', tela: 'corners-out',
-  apps: 'squares-four', ajustes: 'gear-six', desligar: 'power', reiniciar: 'arrow-clockwise', suspender: 'moon-stars', rede: 'sliders-horizontal', pasta: 'folder', gota: 'drop', estilos: 'magic-wand', papel: 'image', widgets: 'layout', dock: 'dots-three-outline', windows: 'windows-logo', relogio: 'clock', calendario: 'calendar-blank', notas: 'note',
+  apps: 'squares-four', ajustes: 'gear-six', desligar: 'power', reiniciar: 'arrow-clockwise', suspender: 'moon-stars', rede: 'sliders-horizontal', pasta: 'folder', gota: 'drop', estilos: 'magic-wand', papel: 'image', widgets: 'layout', dock: 'dots-three-outline', windows: 'windows-logo', relogio: 'clock', calendario: 'calendar-blank', notas: 'note', wifi: 'wifi-high', semrede: 'wifi-slash', cabo: 'network', raio: 'lightning', topo: 'browser',
 };
 const ui = {};
 // Sinais finos ficam melhores em negrito; na versão cheia viram caixinhas.
