@@ -121,11 +121,15 @@ function medirSistema() {
   enviar(widgets.sistema);
 }
 // Ao mudar a área útil, o Windows empurra as janelas para dentro dela, e a barra de cima sairia do lugar.
+let larguraRecorte = 0;
 function posicionar() {
   const t = screen.getPrimaryDisplay().bounds, alto = Math.round(config.tamanho * config.zoom + 90);
   for (const [w, r] of [[dock, { x: t.x, y: t.y + t.height - alto, width: t.width, height: alto }], [topo, { x: t.x, y: t.y, width: t.width, height: ALTO_TOPO }]]) {
     const b = w.getBounds();
-    if (Object.keys(r).some((k) => Math.abs(b[k] - r[k]) > 1)) w.setBounds(r);
+    // O Windows não aceita janelas tão baixas quanto a barra de cima: a sobra é recortada, para não roubar cliques dos apps.
+    const folga = w === topo ? 20 : 1;
+    if (Object.keys(r).some((k) => Math.abs(b[k] - r[k]) > (k === 'height' ? folga : 1))) w.setBounds(r);
+    if (w === topo && larguraRecorte !== t.width) { larguraRecorte = t.width; topo.setShape([{ x: 0, y: 0, width: t.width, height: ALTO_TOPO }]); }
   }
 }
 function aplicar() {
@@ -345,7 +349,7 @@ else {
     dock.webContents.on('did-finish-load', () => { dock.webContents.send('orla', 'oculta', oculta); mouseDentro = false; dock.setIgnoreMouseEvents(true); });
     menu = nova('menu', { width: 680, height: 640, alwaysOnTop: true });
     menu.setAlwaysOnTop(true, 'pop-up-menu'); menu.on('blur', () => menu.hide());
-    topo = nova('topo', { height: ALTO_TOPO, minHeight: 1, thickFrame: false, focusable: false, alwaysOnTop: true });
+    topo = nova('topo', { focusable: false, alwaysOnTop: true });
     topo.setAlwaysOnTop(true, 'pop-up-menu'); topo.webContents.on('did-finish-load', () => topo.webContents.send('orla', 'aberto', aberto));
     suspenso = nova('suspenso', { width: 286, height: 300, alwaysOnTop: true });
     suspenso.setAlwaysOnTop(true, 'pop-up-menu'); suspenso.on('blur', fecharSuspenso);

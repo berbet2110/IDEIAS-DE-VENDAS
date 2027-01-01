@@ -35,11 +35,10 @@ const cena = process.argv[3] || 'trava';
   if (cena === 'topo') {
     const noTopo = async (n) => { const [x, y] = await perguntar('topo', `(() => { const r = document.querySelector('[data-n="${n}"]').getBoundingClientRect(); return [Math.round(screenX + r.x + r.width / 2), Math.round(screenY + r.y + r.height / 2)]; })()`); mouse('clicar', x, y); await dormir(900); };
     const noSuspenso = async (t) => { const [x, y] = await perguntar('suspenso', `(() => { const r = [...document.querySelectorAll('.it')].find(b => b.textContent.startsWith('${t}')).getBoundingClientRect(); return [Math.round(screenX + r.x + 40), Math.round(screenY + r.y + 14)]; })()`); mouse('clicar', x, y); await dormir(1200); };
-    await perguntar('topo', `window.log = []; for (const t of ['mousedown', 'mouseup', 'click', 'mouseleave', 'blur']) addEventListener(t, (ev) => log.push(t + ' ' + (ev.target.closest?.('button')?.dataset.n || '-') + ' ' + Math.round(performance.now())), true); orla.ouvir((t, d) => t === 'aberto' && log.push('aberto=' + d + ' ' + Math.round(performance.now()))); 1`);
     await noTopo('orla'); ver('barra de cima: o ícone da Orla abre o menu', await perguntar('suspenso', 'document.hasFocus()'), await perguntar('suspenso', 'document.body.innerText.slice(0, 90)'));
     await noTopo('orla'); ver('barra de cima: outro clique fecha', !(await perguntar('suspenso', 'document.hasFocus()')), await perguntar('topo', `document.querySelector('.aberto')?.dataset.n || 'nenhum'`));
-    const lugar = await perguntar('topo', '[screenX, screenY, outerWidth, outerHeight, innerHeight, screen.width]'); ver('barra de cima: no alto da tela e na altura certa', lugar[0] === 0 && lugar[1] === 0 && lugar[2] === lugar[5] && lugar[3] === 30 && lugar[4] === 30, lugar);
-    passo('eventos', await perguntar('topo', 'log.join(" | ")'));
+const lugar = await perguntar('topo', '[screenX, screenY, outerWidth, screen.width]'), donos = [mouse('quem', 500, 15).trim(), mouse('quem', 500, 34).trim()];
+    ver('barra de cima: no alto da tela e sem roubar cliques de baixo', lugar[0] === 0 && lugar[1] === 0 && lugar[2] === lugar[3] && donos[0] === 'Barra da Orla' && donos[1] !== 'Barra da Orla', [lugar, donos]);
     ver('barra de cima: relógio', /\d\d:\d\d/.test(await perguntar('topo', `document.getElementById('hora').textContent`)), await perguntar('topo', 'document.body.innerText'));
     const txt = path.join(require('os').tmpdir(), 'orla.txt'); require('fs').writeFileSync(txt, 'texto da orla'); ps('Set-Clipboard -Value vazio');
     spawn('notepad.exe', [txt], { detached: true, stdio: 'ignore' }).unref(); await dormir(3500);
